@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FEAR PLAY</title>
+<style>
+/*
+  VOICE  : 오래된 흑백 RPG 카트리지를 켠 듯한 다크 판타지 노벨
+  IDEA   : 이세계로 소환된 용사의 첫 대화 → 두려움 퀘스트 선택
+  PICTURE: 디더링된 흑백 숲(캔버스 생성) + 중앙의 2~3등신 요정 스프라이트
+  COLOUR : #000 / #FFF / #888 + 무채색 명도 단계만 사용
+  TYPE   : 한글 비트맵 픽셀 폰트(Unifont 한글 서브셋, 16px 배수로 사용)
+*/
+@font-face{font-family:"FearPixel";src:url(data:font/woff;base64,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) format("woff");font-display:block}
+:root{
+  --bg:#000;--fg:#fff;--sub:#888;--dim:#555;--think:#cfcfcf;
+  /* 반응형 단위: --u 스프라이트 1픽셀 크기, --fs 대사, --fso 선택지, --fst 생각/안내 */
+  --u:4px;--fs:14px;--fso:14px;--fst:14px;--fh:11px;--fn:11px;
+}
+@media (min-width:560px) and (min-height:560px){:root{--u:5px;--fs:21px;--fso:22px;--fst:14px;--fh:14px;--fn:12px}}
+@media (min-width:1000px) and (min-height:780px){:root{--u:6px;--fs:28px;--fso:29px;--fst:21px;--fh:14px;--fn:13px}}
+/* 픽셀 화살표(▼ ▶) — 마스크 + currentColor 로 텍스트 색을 따라감 */
+.arrow-d,.arrow-r{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.arrow-d{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h9v1H0zM1 1h7v1H1zM2 2h5v1H2zM3 3h3v1H3zM4 4h1v1H4z'/%3E%3C/svg%3E");width:.76em;height:.42em}
+.arrow-r{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 9' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v9H0zM1 1h1v7H1zM2 2h1v5H2zM3 3h1v3H3zM4 4h1v1H4z'/%3E%3C/svg%3E");width:.42em;height:.76em}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--fg);overflow:hidden}
+body{font:var(--fs)/1.6 "FearPixel","Galmuri11","DungGeunMo",monospace;-webkit-font-smoothing:none;font-smooth:never;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+@keyframes blink{0%{visibility:visible}50%{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ───────── 배경 레이어 (숲 + 떠다니는 빛 + 중앙 비네팅) ───────── -->
+<style>
+#world{position:fixed;inset:0;opacity:0;pointer-events:none}
+#world.on{opacity:1}
+#world canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+#veil{position:absolute;inset:0;background:radial-gradient(ellipse 40% 50% at 50% 46%,rgba(0,0,0,.35),rgba(0,0,0,0) 100%);transition:background 1s}
+.questmode #veil{background:radial-gradient(ellipse 42% 58% at 50% 48%,rgba(0,0,0,.6),rgba(0,0,0,0) 100%)}
+</style>
+<div id="world" aria-hidden="true">
+  <canvas id="bg"></canvas>
+  <canvas id="motes"></canvas>
+  <div id="veil"></div>
+</div>
+
+<!-- ───────── STEP 01 시작 화면 ───────── -->
+<style>
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#000;z-index:30;cursor:pointer}
+#start p{margin:0;font-size:var(--fs);color:#fff;animation:blink 1.1s steps(1,end) infinite}
+#start.out{pointer-events:none}
+#start.out p{animation:none;visibility:visible;opacity:0;transition:opacity .7s ease}
+#start.gone{display:none}
+</style>
+<div id="start"><p>Enter 혹은 아무 곳이나 눌러 시작</p></div>
+
+<!-- ───────── STEP 02~04 대화 무대 ───────── -->
+<style>
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;z-index:10;
+  --blockH:calc(33 * var(--u) + var(--fs) * 1.6 * 3 + var(--fso) * 1.9 * 2 + 32px);
+  padding:max(4vh, calc((100dvh - var(--blockH) - 120px) / 2)) 5vw 0}
+#stage.dark{padding-top:calc(50dvh - var(--fs) * 1.6)}
+#stage.dark #fairy{display:none}
+
+/* 요정 */
+#fairy{position:relative;width:calc(48 * var(--u));height:calc(33 * var(--u));flex:none;visibility:hidden;margin-bottom:calc(var(--fs) * .4)}
+#fairy.show{visibility:visible}
+#fairy.gone{visibility:hidden}
+#fairy .bob{position:absolute;inset:0;animation:bob 1.6s steps(1,end) infinite}
+#fairy canvas{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+#fairy .glow{position:absolute;left:10%;right:10%;top:5%;bottom:0;background:radial-gradient(closest-side,rgba(255,255,255,.07),rgba(255,255,255,0))}
+#body{left:calc(9 * var(--u));top:calc(1 * var(--u));width:calc(30 * var(--u));height:calc(30 * var(--u));z-index:2}
+#wingL,#wingR{top:calc(10 * var(--u));width:calc(16 * var(--u));height:calc(14 * var(--u));z-index:1}
+#wingL{left:calc(1 * var(--u));transform-origin:100% 55%;animation:flap 2.4s ease-in-out infinite}
+#wingR{left:calc(31 * var(--u));transform-origin:0% 55%;animation:flap 2.4s ease-in-out infinite}
+@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--u)))}}
+@keyframes flap{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.78)}}
+
+/* 캐릭터 대사 */
+#say{width:min(92vw,960px);min-height:calc(var(--fs) * 1.6 * 3);text-align:center;font-size:var(--fs);line-height:1.6;
+  word-break:keep-all;overflow-wrap:anywhere;transition:opacity .25s;position:relative}
+#stage.dark #say{min-height:calc(var(--fs) * 1.6 * 2)}
+@media (max-width:559px){#say{width:80vw}#stage.quest #say{width:92vw}}
+#say.dim{opacity:.32}
+.ch{visibility:hidden}.ch.on{visibility:visible}
+.nx{margin-left:.4em;vertical-align:.12em;visibility:hidden;color:#fff}
+.nx.on{visibility:visible;animation:blink .9s steps(1,end) infinite}
+
+/* 선택지 */
+#choices{display:flex;flex-direction:column;align-items:center;gap:calc(var(--fso) * .25);min-height:calc(var(--fso) * 1.9 * 2);margin-top:calc(var(--fs) * .3)}
+.opt{display:flex;align-items:baseline;gap:.55em;font-size:var(--fso);line-height:1.6;padding:calc(var(--fso) * .12) .3em;color:#fff;text-decoration:none;outline:none;opacity:0;transition:opacity .35s ease}
+.opt.in{opacity:1}
+.opt{align-items:center}.opt .tri{color:#fff;flex:none;margin-right:.05em}
+.opt .lb{text-decoration:underline 2px transparent;text-underline-offset:.32em;transition:none}
+.opt.sel .lb,.opt:not(.locked):hover .lb,.opt:not(.locked):active .lb{text-decoration-color:currentColor}
+.opt.sel .tri{animation:blink .7s steps(1,end) infinite}
+.opt.locked{color:#7a7a7a;cursor:default}
+.opt.locked .tri{color:#7a7a7a}
+.opt.locked.sel .lb{text-decoration-color:#7a7a7a}
+
+/* 퀘스트 선택 화면 */
+#stage.quest{padding-top:max(5vh,24px)}
+#stage.quest #fairy{display:none}
+#stage.quest #say{min-height:0;margin-bottom:max(3.5vh,calc(var(--fs) * .8))}
+#stage.quest #choices{gap:max(.4vh,2px);min-height:0;margin-top:0;align-items:flex-start}
+#stage.quest .opt{font-size:var(--fso);padding:max(.55vh,4px) .3em;min-height:min(44px,6.4dvh)}
+#notice{height:calc(var(--fst) * 1.6);margin-top:1.2vh;font-size:var(--fst);color:var(--sub);visibility:hidden}
+#notice.on{visibility:visible}
+</style>
+<main id="stage" class="dark">
+  <div id="fairy" aria-label="요정">
+    <div class="bob">
+      <div class="glow"></div>
+      <canvas id="wingL" width="16" height="14"></canvas>
+      <canvas id="wingR" width="16" height="14"></canvas>
+      <canvas id="body" width="30" height="30"></canvas>
+    </div>
+  </div>
+  <div id="say" aria-live="polite"></div>
+  <div id="choices" role="listbox"></div>
+  <div id="notice"></div>
+</main>
+
+<!-- ───────── 플레이어 생각 박스 + 하단 안내 ───────── -->
+<style>
+#think{position:fixed;left:50%;bottom:calc(var(--fh) * 1.6 + 34px);transform:translateX(-50%);width:min(760px,92vw);z-index:12;
+  min-height:calc(var(--fst) * 1.6 * 2 + 36px);padding:18px 26px 18px;background:rgba(0,0,0,.88);color:var(--think);
+  font-size:var(--fst);line-height:1.6;word-break:keep-all;display:none;
+  border:2px solid #d0d0d0}
+#think.on{display:block}
+#think .nx{position:absolute;right:14px;bottom:12px;margin:0}
+#hint{position:fixed;left:0;right:0;bottom:16px;text-align:center;font-size:var(--fh);line-height:1.6;color:#555;z-index:12;visibility:hidden;padding:0 12px}
+#hint.on{visibility:visible}
+#topnav{position:fixed;right:10px;top:8px;z-index:40;display:none;align-items:center;gap:4px;font-size:var(--fn);line-height:1.6}
+#topnav.on{display:flex}
+#topnav button{padding:8px 6px;color:#bdbdbd;text-decoration:underline 1px transparent;text-underline-offset:.3em}
+#topnav button:hover,#topnav button:focus-visible{color:#fff;text-decoration-color:currentColor;outline:none}
+#topnav #snd{color:#7a7a7a}#topnav #snd:hover{color:#fff}
+#idle{position:fixed;left:0;right:0;bottom:calc(var(--fh) * 1.6 + 34px + var(--fst) * 3.2 + 40px + 18px);text-align:center;z-index:13;
+  font-size:var(--fst);line-height:1.6;color:#fff;display:none;padding:0 12px;text-shadow:1px 0 0 #fff}
+#idle.on{display:block}
+#idle>span{background:#000;padding:0 .4em}
+body.idlewarn #hint{visibility:hidden}
+#fader{position:fixed;inset:0;background:#000;z-index:20;opacity:0;pointer-events:none;transition:opacity .9s ease}
+#fader.on{opacity:1}
+</style>
+<div id="think"><span id="thinkText"></span></div>
+<div id="hint">Enter 혹은 아무 곳이나 눌러 진행</div>
+<div id="idle" role="status" aria-live="assertive"><span><span id="idleN">10</span><span id="idleMsg"></span></span></div>
+<nav id="topnav"><button id="snd" aria-label="효과음 켜기/끄기">♪ ON</button><button id="restart">처음으로 돌아가기</button></nav>
+<div id="fader"></div>
+
+<script>
+{
+/* =====================================================================
+   1. 설정 / 데이터  —  대사, 퀘스트, 타이밍은 여기만 고치면 됩니다.
+   ===================================================================== */
+const CONFIG = {
+  typeSpeed: 42,          // 글자당 ms
+  punctPause: 150,        // . ! ? , … 뒤 추가 대기
+  fairyDelay: 2000,       // 숲 등장 후 요정 등장까지
+  fadeTime: 900,          // 화면 전환 페이드(ms) — CSS #fader 와 맞출 것
+  inputGuard: 140,        // 연속 입력 방지(ms)
+  choiceGuard: 260,       // 선택지 등장 직후 입력 무시(ms)
+  volume: 0.035,
+  storageKey: 'fearplay-reached-quest',
+  idleWarnAt: 50000,      // 마지막 입력 후 경고 표시(ms)
+  idleResetAt: 60000      // 마지막 입력 후 시작 화면으로(ms)
+};
+const IDLE_TEXT = '초 후 시작 화면으로 돌아갑니다...';   // 앞에 남은 초(n)가 붙음
+
+const HINT_TALK   = 'Enter 혹은 아무 곳이나 눌러 진행';
+const HINT_CHOICE = '↑↓ 방향키로 고르고 Enter, 또는 클릭으로 선택';
+
+// type: say(캐릭터 대사) / think(플레이어 생각) / scene / fairy / choice / quest
+const SCRIPT = [
+  { type:'say',   text:'용사님!' },
+  { type:'say',   text:'용사님 일어나세요!' },
+  { type:'think', text:'뭐지...?' },
+  { type:'scene', to:'forest' },
+  { type:'fairy' },
+  { type:'choice', options:['누구세요?'] },
+  { type:'say',   text:'네? 갑자기 왜 그러세요?' },
+  { type:'choice', options:['여긴 어디지...'] },
+  { type:'say',   text:'설마 기억을 잃으신 건가요?!' },
+  { type:'say',   text:'용사님은 이 세계를 구하기 위해 선택받은 영웅이에요!\n오래전부터 용사님을 기다리고 있었답니다!' },
+  { type:'think', text:'아무래도 이세계에 온 것 같다.' },
+  { type:'think', text:'이세계에서는 내가 개쎈 영웅이라니!' },
+  { type:'choice', options:['그럼 뭘 하면 돼?','알겠어. 세계를 구하러 가자.'] },
+  { type:'say',   text:'뭘 하긴요! 세계를 구하러...' },
+  { type:'say',   text:'...잠깐.' },
+  { type:'say',   text:'하지만 용사님 지금 기억이 없으시잖아요.' },
+  { type:'say',   text:'세계를 구할 수 있을지 걱정돼요.' },
+  { type:'think', text:'의심하는군.' },
+  { type:'say',   text:'두려움을 이겨내고 세계를 구할 수 있다는 걸 먼저 보여주세요.' },
+  { type:'say',   text:'용사님이 가장 피하고 싶은 건 뭔가요?' },
+  { type:'quest' }
+];
+
+// url 이 null 이면 이동하지 않음(준비 중). locked:true 는 회색 임시 항목.
+const QUESTS = [
+  { title:'수십 개의 눈이 달린 방',       url:'https://nowednes.github.io/entangled/presentation-simulator.html' },
+  { title:'숨소리조차 허락되지 않는 서고', url:'https://nowednes.github.io/entangled/hiccup.html' },
+  { title:'주인이 사라진 원탁',           url:'https://nowednes.github.io/entangled/fomo.html' },
+  { title:'멈추지 않는 추격자',           url:null },
+  { title:'추후 추가', url:null, locked:true },
+  { title:'추후 추가', url:null, locked:true },
+  { title:'추후 추가', url:null, locked:true },
+  { title:'추후 추가', url:null, locked:true }
+];
+const NOTICE_SOON   = '아직 길이 열리지 않은 퀘스트예요.';
+const NOTICE_LOCKED = '봉인된 퀘스트예요.';
+
+/* =====================================================================
+   2. 픽셀 스프라이트 — 문자 1개 = 1픽셀. PALETTE 에서 색을 지정.
+   ===================================================================== */
+const PALETTE = {
+  o:'#6e6e6e', // 외곽선
+  H:'#e9e9e9', // 머리카락
+  h:'#a9a9a9', // 머리 음영
+  r:'#ffffff', // 리본
+  S:'#f6f6f6', // 피부
+  E:'#141414', // 눈
+  e:'#8c8c8c', // 눈 아래 반사
+  d:'#bdbdbd', // 옷 음영 / 입
+  W:'#ffffff', // 드레스
+  K:'#262626', // 목 라인, 신발
+  w:'rgba(225,225,225,.36)', // 날개 막
+  l:'#d6d6d6', // 날개 외곽
+  g:'#ffffff'  // 날개 광택
+};
+const FAIRY_BODY = [
+  '..........oooooooooo..........',
+  '........ooHHHHHHHHHHoo........',
+  '.oo....oHHHHHHHHHHHHHHo....oo.',
+  'orro..oHHHHHHhHHHHHHHHHo..orro',
+  'orroo.oHHHHhHHHHHHhHHHHo.oorro',
+  '..ooo.oHHHhHHHhHHhHHhHHo.ooo..',
+  '.oHHHooHhHHhHHHHHHhHHhHooHHHo.',
+  'oHHhHooHhHShHHSShHHShHhooHhHHo',
+  'oHhHo.oHSSSSSSSSSSSSSSHo.oHhHo',
+  '.oHHo.oHSSEESSSSSSEESSHo.oHHo.',
+  'oHHhHooHSSEESSSSSSEESSHooHhHHo',
+  'oHhhHooHSSeeSSSSSSeeSSHooHhhHo',
+  'oHhHo.ohSSSSSSddSSSSSSho.oHhHo',
+  '.oHHo..ohSSSSSSSSSSSSho..oHHo.',
+  'oHHhHo..oooSSSSSSSSooo..oHhHHo',
+  'oHhhHo......oSSSSo......oHhhHo',
+  'oHhHo......oWWKKWWo......oHhHo',
+  '.oHHo.....oWWWddWWWo.....oHHo.',
+  'oHHhHo....oWWWWWWWWo....oHhHHo',
+  'oHhhHo...oWWWWWWWWWWo...oHhhHo',
+  '.oHho....oWWWWWWWWWWo....ohHo.',
+  '..oo....oWWWWWWWWWWWWo....oo..',
+  '........oWWWWWWWWWWWWo........',
+  '.......oWWWWWWWWWWWWWWo.......',
+  '.......oddWWWWWWWWWWddo.......',
+  '.......oddddddddddddddo.......',
+  '........oooooooooooooo........',
+  '...........oWo..oWo...........',
+  '...........oWo..oWo...........',
+  '...........oKKo.oKKo..........'
+];
+const FAIRY_WING = [  // 왼쪽 날개(오른쪽은 좌우 반전)
+  '......llll......',
+  '....llwwwwll....',
+  '..llwwwwwwwwl...',
+  '.lwwwwggwwwwwl..',
+  'lwwwwgwwwwwwwwl.',
+  'lwwwgwwwwwwwwwwl',
+  '.lwwwwwwwwwwwwwl',
+  '..llllwwwwwwwwl.',
+  '...lwwwwwwwwwwl.',
+  '..lwwwgwwwwwwl..',
+  '..lwwgwwwwwwl...',
+  '...lwwwwwwll....',
+  '....lwwwll......',
+  '.....lll........'
+];
+function drawSprite(canvas, rows, mirror){
+  const c = canvas.getContext('2d');
+  c.clearRect(0,0,canvas.width,canvas.height);
+  rows.forEach((row,y)=>{
+    [...row].forEach((ch,x)=>{
+      const col = PALETTE[ch]; if(!col) return;
+      c.fillStyle = col;
+      c.fillRect(mirror ? row.length-1-x : x, y, 1, 1);
+    });
+  });
+}
+
+/* =====================================================================
+   3. 효과음 — Web Audio 로 즉석 생성 (외부 파일 없음)
+   ===================================================================== */
+const Sound = {
+  ctx:null, on:true,
+  init(){
+    if(this.ctx) return;
+    try{ this.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ this.ctx=null; }
+  },
+  tone(freq, dur, type='square', vol=CONFIG.volume, when=0){
+    if(!this.on || !this.ctx) return;
+    try{
+      const t = this.ctx.currentTime + when;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }catch(e){}
+  },
+  type(){ this.tone(560 + Math.random()*90, 0.035); },
+  move(){ this.tone(420, 0.03, 'square', CONFIG.volume*.8); },
+  pick(){ this.tone(660, 0.05); this.tone(990, 0.07, 'square', CONFIG.volume, 0.055); },
+  appear(){ [880,1175,1568].forEach((f,i)=>this.tone(f, 0.12, 'triangle', CONFIG.volume*1.2, i*0.07)); }
+};
+
+/* =====================================================================
+   4. 숲 배경 — 저해상도 캔버스 + 8x8 Bayer 디더링으로 생성
+   ===================================================================== */
+const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
+               3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed);
+  t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+const Forest = {
+  P:4, W:0, H:0,
+  render(){
+    const bg = document.getElementById('bg'), mo = document.getElementById('motes');
+    const P = this.P = innerWidth < 640 ? 3 : 4;
+    const W = this.W = Math.ceil(innerWidth/P), H = this.H = Math.ceil(innerHeight/P);
+    for(const c of [bg,mo]){ c.width=W; c.height=H; c.style.width=W*P+'px'; c.style.height=H*P+'px'; }
+    const R = rng(11), id = new Uint8Array(W*H), cx = W/2, gy = Math.round(H*.74);
+    const S = Math.max(.6, Math.min(1.6, W/420));          // 화면 폭에 따른 나무 굵기 비율
+
+    const put=(x,y,lay)=>{ if(x>=0&&x<W&&y>=0&&y<H&&id[y*W+x]<lay) id[y*W+x]=lay; };
+    const trunk=(x0,w0,base,lay,ph)=>{
+      for(let y=0;y<base;y++){
+        const t=y/base; let w=w0*(.78+.35*t);
+        if(base-y<8) w += (8-(base-y))*(lay>1?.9:.4);      // 뿌리 퍼짐
+        const xc = x0 + Math.sin(y*.03+ph)*w0*.3;
+        for(let x=Math.round(xc-w/2); x<=Math.round(xc+w/2); x++) put(x,y,lay);
+      }
+    };
+    const branch=(x,y,dir,len,th,lay)=>{
+      const s=.45+R()*.5;
+      for(let i=0;i<len;i++){ const k=Math.max(1,Math.round(th*(1-i/len)));
+        for(let j=0;j<k;j++) put(Math.round(x+dir*i), Math.round(y-i*s)+j, lay); }
+    };
+    // 중앙 여백 마스크: 0(중앙, 거의 검정) → 1(가장자리, 숲 그대로). 좁은 화면은 어둠을 더 넓게.
+    const narrow = W*P < 640;
+    const C0 = narrow ? .5 : .36, C1 = narrow ? 1.02 : .96;
+    const sstep=(a,b,v)=>{ const k=Math.min(1,Math.max(0,(v-a)/(b-a))); return k*k*(3-2*k); };
+    const edge = x => sstep(C0, C1, Math.abs(x-cx)/(W/2));
+    const clear = W*(narrow ? .26 : .19);                    // 이 안쪽으로는 나무·가지를 두지 않음
+    const putE=(x,y,lay)=>{ if(Math.abs(x-cx)>clear) put(x,y,lay); };
+
+    // 먼 나무 — 가장자리 쪽에만, 중앙으로 갈수록 드물게
+    const nFar = Math.round(W/6);
+    for(let i=0;i<nFar;i++){
+      const x=R()*W, ex=Math.abs(x-cx)/(W/2);
+      if(Math.abs(x-cx) < clear + 3 || R() > .25 + ex) continue;
+      trunk(x, (1+R()*3)*S, gy+Math.round(R()*4), 1, R()*6);
+    }
+    // 중간 나무 (양옆 바깥 30%)
+    const nMid = Math.round(W/34)+3;
+    for(let i=0;i<nMid;i++){
+      const left = i%2===0, x = left ? R()*W*.3 : W - R()*W*.3, w=(4+R()*6)*S;
+      trunk(x, w, gy+6+Math.round(R()*8), 2, R()*6);
+      for(let b=0;b<2;b++){                                  // 가지는 중앙 여백을 넘지 않음
+        const dir = R()<.5?-1:1, len=(8+R()*14)*S, s2=.45+R()*.5, y0=H*(.12+R()*.35);
+        for(let k=0;k<len;k++){ const th=Math.max(1,Math.round(2*S*(1-k/len)));
+          for(let j=0;j<th;j++) putE(Math.round(x+dir*k), Math.round(y0-k*s2)+j, 2); }
+      }
+    }
+    // 가까운 나무 (가장자리 큰 실루엣)
+    [[.035,1],[.15,.7],[.86,.75],[.975,1.05]].forEach(([fx,k])=>{
+      const x=W*fx+(R()-.5)*6, w=(14+R()*8)*S*k;
+      trunk(x, w, H, 3, R()*6);
+      const dir=fx<.5?1:-1, len=(12+R()*10)*S, s2=.45+R()*.5, y0=H*(.18+R()*.2);
+      for(let q=0;q<len;q++){ const th=Math.max(1,Math.round(3*S*(1-q/len)));
+        for(let j=0;j<th;j++) putE(Math.round(x+dir*q), Math.round(y0-q*s2)+j, 3); }
+    });
+
+    const img = bg.getContext('2d').createImageData(W,H), d = img.data;
+    for(let y=0;y<H;y++){
+      const t=y/H;
+      let fog = .14 + .76*Math.exp(-(((t-.62)/.26)**2));
+      fog *= .3 + .7*Math.min(1, t/.42);
+      for(let x=0;x<W;x++){
+        const m = edge(x);                                   // 가장자리 → 중앙으로 밝기·밀도 점진 감소
+        const L = fog * .92;
+        const lay = id[y*W+x];
+        let b;
+        if(lay===0){
+          if(y>=gy){                                         // 바닥: 가장자리는 질감, 중앙·하단은 희미하게
+            const gt=(y-gy)/(H-gy);
+            b = L*(1-gt*1.1)*m + .05*(1-gt*.5);
+            if(R() < .03*(.15+.85*m)) b += .35*(.25+.75*m);
+          } else b = L*m;
+        } else if(lay===1) b = L*.38*m;
+        else {
+          const dir = x<cx ? 1 : -1, rw = lay===3 ? 2 : 1;   // 중앙 쪽을 향한 가장자리에 림 라이트
+          let rim=false; for(let k=1;k<=rw;k++){ const nx=x+dir*k; if(nx>=0&&nx<W&&id[y*W+nx]<lay) rim=true; }
+          b = rim ? L*(lay===3?.95:.8)*(.35+.65*m) : (R()<.012 ? .5*L*m : 0);
+        }
+        if(t<.12) b *= t/.12;                                // 위쪽 수관 어둠
+        const on = b > .02 && b > BAYER[((y&7)<<3)|(x&7)]/64 + (R()-.5)*.05;
+        const v = on ? (b>.62?255:b>.36?196:b>.14?128:70) : 0;
+        const p=(y*W+x)*4; d[p]=d[p+1]=d[p+2]=v; d[p+3]=255;
+      }
+    }
+    bg.getContext('2d').putImageData(img,0,0);
+    Motes.reset(W,H);
+  }
+};
+
+/* 떠다니는 빛가루 — 저해상도 캔버스에 1픽셀로 */
+const Motes = {
+  list:[], W:0, H:0, last:0, run:false, loop:0,
+  reset(W,H){ this.W=W; this.H=H; const R=rng(5);
+    this.list = Array.from({length:Math.round(W/22)+6},()=>({x:R()*W,y:H*(.35+R()*.6),vy:.04+R()*.08,ph:R()*6,sx:R()*6})); },
+  start(){ if(this.run) return; this.run=true; const id=++this.loop; requestAnimationFrame(t=>this.tick(t,id)); },
+  stop(){ this.run=false; this.loop++; const c=document.getElementById('motes'); c.getContext('2d').clearRect(0,0,c.width,c.height); },
+  tick(t,id){
+    if(!this.run || id!==this.loop) return;
+    if(t-this.last>80){ this.last=t;
+      const c=document.getElementById('motes').getContext('2d'); c.clearRect(0,0,this.W,this.H);
+      for(const m of this.list){
+        if(Math.abs(m.x-this.W/2) < this.W*.24) m.x += (m.x<this.W/2?-1:1)*this.W*.24;   // 중앙은 비워 둠
+        m.y-=m.vy; if(m.y<this.H*.2){ m.y=this.H*(.8+Math.random()*.2); m.x=Math.random()*this.W; }
+        const x=Math.round(m.x+Math.sin(t/1400+m.sx)*3), on=Math.sin(t/600+m.ph)>-.2;
+        if(on){ c.fillStyle='#d8d8d8'; c.fillRect(x,Math.round(m.y),1,1); }
+      }
+    }
+    requestAnimationFrame(t=>this.tick(t,id));
+  }
+};
+
+/* =====================================================================
+   5. 대화 엔진
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const el = { start:$('start'), stage:$('stage'), say:$('say'), choices:$('choices'), think:$('think'),
+  thinkText:$('thinkText'), hint:$('hint'), fairy:$('fairy'), world:$('world'), fader:$('fader'),
+  notice:$('notice'), snd:$('snd'), topnav:$('topnav'), restart:$('restart') };
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+
+const G = {
+  mode:'start',      // start | busy | typing | wait | choice | quest
+  idx:-1, sel:-1, opts:[], shownAt:0, lastInput:0,
+  typer:null,        // { finish(), cancel() } 진행 중 타이핑
+  gen:0              // 리셋할 때마다 +1 → 이전 흐름의 대기/타이머가 이어지지 않음
+};
+const alive = gen => gen===G.gen;
+
+// 텍스트를 글자 단위 span 으로 미리 배치 → 타이핑 중에도 위치가 흔들리지 않음
+function typeInto(box, text, onDone){
+  box.innerHTML = '';
+  const chars = [];
+  for(const ch of text){
+    if(ch==='\n'){ box.appendChild(document.createElement('br')); continue; }
+    const s=document.createElement('span'); s.className='ch'; s.textContent=ch; box.appendChild(s); chars.push(s);
+  }
+  const nx=document.createElement('span'); nx.className='nx arrow-d'; nx.setAttribute('aria-hidden','true');
+  (box===el.thinkText ? el.think : box).appendChild(nx);
+  el.think.querySelectorAll('.nx').forEach(n=>{ if(n!==nx) n.remove(); });
+
+  let i=0, timer=null, done=false;
+  const finish=()=>{
+    if(done) return; done=true; clearTimeout(timer);
+    chars.forEach(c=>c.classList.add('on')); nx.classList.add('on');
+    G.typer=null; onDone && onDone();
+  };
+  const step=()=>{
+    if(i>=chars.length){ finish(); return; }
+    const c=chars[i++]; c.classList.add('on');
+    const t=c.textContent;
+    if(t.trim()) Sound.type();
+    timer=setTimeout(step, CONFIG.typeSpeed + ('.!?,…'.includes(t) ? CONFIG.punctPause : 0));
+  };
+  G.typer={finish, cancel(){ done=true; clearTimeout(timer); G.typer=null; }};
+  step();
+}
+
+function setHint(text, show=true){ el.hint.textContent=text; el.hint.classList.toggle('on', show); }
+
+async function next(){
+  const gen = G.gen;
+  const s = SCRIPT[++G.idx];
+  if(!s) return;
+  switch(s.type){
+    case 'say':
+      el.think.classList.remove('on');
+      el.say.classList.remove('dim');
+      G.mode='typing'; setHint(HINT_TALK);
+      typeInto(el.say, s.text, ()=>{ G.mode='wait'; });
+      break;
+    case 'think':
+      el.say.classList.add('dim');
+      el.say.querySelectorAll('.nx').forEach(n=>n.classList.remove('on'));
+      el.think.classList.add('on');
+      G.mode='typing'; setHint(HINT_TALK);
+      typeInto(el.thinkText, s.text, ()=>{ G.mode='wait'; });
+      break;
+    case 'scene':
+      G.mode='busy'; setHint('', false);
+      el.fader.classList.add('on');
+      await wait(CONFIG.fadeTime); if(!alive(gen)) return;
+      el.say.innerHTML=''; el.say.classList.remove('dim');
+      el.think.classList.remove('on');
+      el.stage.classList.remove('dark');
+      Forest.render(); el.world.classList.add('on'); Motes.start();
+      await wait(120); if(!alive(gen)) return;
+      el.fader.classList.remove('on');
+      await wait(CONFIG.fairyDelay); if(!alive(gen)) return;
+      next();
+      break;
+    case 'fairy':
+      el.fairy.classList.add('show');              // 페이드 없이 즉시 등장
+      Sound.appear();
+      await wait(650); if(!alive(gen)) return;
+      next();
+      break;
+    case 'choice':
+      el.think.classList.remove('on');
+      el.say.classList.remove('dim');
+      el.say.querySelectorAll('.nx').forEach(n=>n.classList.remove('on'));
+      showChoices(s.options.map(t=>({title:t})), i=>{ hideChoices(); next(); });
+      break;
+    case 'quest':
+      toQuest(true);
+      break;
+  }
+}
+
+function renderOptions(items, asQuest){
+  el.choices.innerHTML = items.map((it,i)=>{
+    const cls = 'opt' + (it.locked ? ' locked' : '');
+    return `<button class="${cls}" data-i="${i}" role="option"><span class="tri arrow-r" aria-hidden="true"></span><span class="lb"></span></button>`;
+  }).join('');
+  G.opts = [...el.choices.querySelectorAll('.opt')];
+  G.opts.forEach((o,i)=>{ o.querySelector('.lb').textContent = items[i].title; });
+}
+
+function showChoices(items, onPick){
+  renderOptions(items, false);
+  G.sel=-1; G.mode='choice'; G.shownAt=performance.now(); G.onPick=onPick;
+  setHint(HINT_CHOICE);
+  bindOptions();
+  requestAnimationFrame(()=>G.opts.forEach(o=>o.classList.add('in')));
+}
+function hideChoices(){ el.choices.innerHTML=''; G.opts=[]; G.sel=-1; }
+
+function bindOptions(){
+  G.opts.forEach((o,i)=>{
+    o.addEventListener('mousemove',()=>select(i,false));
+    o.addEventListener('click',e=>{
+      e.stopPropagation();                         // 배경 클릭(대화 진행)과 중복 실행 방지
+      e.preventDefault(); choose(i);
+    });
+  });
+}
+
+function select(i, sound=true){
+  if(G.mode!=='choice' && G.mode!=='quest') return;
+  if(i===G.sel) return;
+  G.sel=i;
+  G.opts.forEach((o,k)=>o.classList.toggle('sel', k===i));
+  if(sound) Sound.move();
+}
+
+function choose(i){
+  const now=performance.now();
+  if(now-G.shownAt < CONFIG.choiceGuard) return;
+  if(G.mode==='choice'){
+    G.mode='busy'; select(i,false); G.opts[i].classList.add('sel');
+    Sound.pick();
+    const gen=G.gen; setTimeout(()=>{ if(alive(gen)) G.onPick(i); }, 260);
+  } else if(G.mode==='quest'){
+    select(i,false);
+    const q=QUESTS[i];
+    if(q.url){                                      // 새 창/탭 없이 현재 탭에서 미니게임으로 이동
+      G.mode='busy'; Sound.pick();
+      setTimeout(()=>{ window.location.href = q.url; }, 160);
+      return;
+    }
+    Sound.move();
+    flashNotice(q.locked ? NOTICE_LOCKED : NOTICE_SOON);
+  }
+}
+
+let noticeTimer=null;
+function flashNotice(t){
+  el.notice.textContent=t; el.notice.classList.add('on');
+  clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>el.notice.classList.remove('on'),1600);
+}
+
+/* STEP 04 — 요정 퇴장, 질문을 상단으로 이동(FLIP), 8개 퀘스트 표시 */
+async function toQuest(animate){
+  const gen = G.gen;
+  G.mode='busy'; setHint('', false);
+  el.say.querySelectorAll('.nx').forEach(n=>n.remove());
+  el.think.classList.remove('on');
+  if(animate){
+    el.fairy.classList.add('gone');
+    await wait(450); if(!alive(gen)) return;
+  }
+  const before = el.say.getBoundingClientRect();
+  el.stage.classList.remove('dark');
+  el.stage.classList.add('quest'); document.body.classList.add('questmode');
+  renderOptions(QUESTS, true);
+  const after = el.say.getBoundingClientRect();
+  if(animate){
+    el.say.style.transform=`translateY(${before.top-after.top}px)`;
+    el.say.getBoundingClientRect();
+    el.say.style.transition='transform .8s cubic-bezier(.4,0,.2,1)';
+    el.say.style.transform='';
+    await wait(820); if(!alive(gen)) return;
+    el.say.style.transition='';
+  }
+  bindOptions();
+  for(const o of G.opts){ o.classList.add('in'); if(animate){ await wait(55); if(!alive(gen)) return; } }
+  G.mode='quest'; G.sel=-1; G.shownAt=performance.now();
+  setHint(HINT_CHOICE);
+  try{ sessionStorage.setItem(CONFIG.storageKey,'1'); }catch(e){}
+}
+
+/* =====================================================================
+   6. 입력 처리
+   ===================================================================== */
+function advance(){
+  const now=performance.now();
+  if(now-G.lastInput < CONFIG.inputGuard) return;
+  G.lastInput=now;
+  if(G.mode==='start'){ begin(); return; }
+  if(G.mode==='typing' && G.typer){ G.typer.finish(); return; }   // 타이핑 즉시 완료
+  if(G.mode==='wait'){ next(); }                                    // 다음 대사
+  // choice / quest / busy 상태에서는 아무 일도 일어나지 않음
+}
+
+async function begin(){
+  const gen = G.gen;
+  G.mode='busy';
+  Sound.init(); try{ Sound.ctx && Sound.ctx.resume(); }catch(_){}
+  el.start.classList.add('out');
+  await wait(800); if(!alive(gen)) return;
+  el.start.classList.add('gone');
+  el.topnav.classList.add('on');
+  await wait(250); if(!alive(gen)) return;
+  next();
+}
+
+/* 처음으로 돌아가기 — 모든 진행/선택/애니메이션 상태 초기화 후 시작 화면 */
+function resetToStart(){
+  G.gen++;
+  if(G.typer) G.typer.cancel();
+  clearTimeout(noticeTimer);
+  Object.assign(G, { mode:'start', idx:-1, sel:-1, opts:[], shownAt:0, onPick:null, lastInput:performance.now() });
+  Idle.hide();
+  try{ sessionStorage.removeItem(CONFIG.storageKey); }catch(e){}
+  // 전환 효과 없이 즉시 원상태로
+  const instant=[el.fader, el.say];
+  instant.forEach(n=>n.style.transition='none');
+  el.fader.classList.remove('on');
+  el.say.style.transform=''; el.say.innerHTML=''; el.say.className='';
+  el.thinkText.innerHTML=''; el.think.classList.remove('on');
+  el.think.querySelectorAll('.nx').forEach(n=>n.remove());
+  hideChoices(); el.notice.classList.remove('on');
+  el.fairy.className='';
+  el.stage.className='dark'; document.body.classList.remove('questmode');
+  el.world.classList.remove('on'); Motes.stop();
+  setHint('', false); el.topnav.classList.remove('on');
+  el.start.className='';                      // 깜빡이는 시작 문구 다시 표시
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  requestAnimationFrame(()=>instant.forEach(n=>n.style.transition=''));
+}
+
+document.addEventListener('click', e=>{
+  if(e.target.closest('.opt, #topnav')) return;
+  advance();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(e.repeat) return;
+    if(G.mode==='choice' || G.mode==='quest'){
+      if(G.sel<0) return;                           // 고른 항목이 없으면 진행하지 않음
+      choose(G.sel); return;
+    }
+    advance(); return;
+  }
+  if((G.mode==='choice' || G.mode==='quest') && (e.key==='ArrowDown' || e.key==='ArrowUp')){
+    e.preventDefault();
+    const n=G.opts.length; if(!n) return;
+    const d = e.key==='ArrowDown' ? 1 : -1;
+    select(G.sel<0 ? (d>0?0:n-1) : (G.sel+d+n)%n);
+  }
+});
+/* 무입력 감시 — 인터벌 하나만 계속 돌며 마지막 입력 시각과 비교(중복 타이머 없음) */
+const Idle = {
+  last: performance.now(), shown: false,
+  el: $('idle'), msg: $('idleMsg'), num: $('idleN'),
+  poke(){ this.last = performance.now(); if(this.shown) this.hide(); },
+  hide(){ this.shown=false; this.el.classList.remove('on'); document.body.classList.remove('idlewarn'); },
+  tick(){
+    if(G.mode==='start'){ if(this.shown) this.hide(); return; }   // 시작 화면에서는 작동 안 함
+    const t = performance.now() - this.last;
+    if(t >= CONFIG.idleResetAt){ this.hide(); resetToStart(); return; }
+    if(t >= CONFIG.idleWarnAt){
+      const n = Math.ceil((CONFIG.idleResetAt - t)/1000);
+      if(!this.shown){ this.shown=true; this.msg.textContent=IDLE_TEXT; this.el.classList.add('on'); document.body.classList.add('idlewarn'); }
+      if(this.num.textContent !== String(n)) this.num.textContent = n;
+    }
+  }
+};
+['pointerdown','mousemove','keydown','touchstart','click'].forEach(ev=>
+  window.addEventListener(ev, ()=>Idle.poke(), {capture:true, passive:true}));
+setInterval(()=>Idle.tick(), 100);
+// 미니게임에서 '뒤로'로 돌아온 경우(페이지 캐시 복원): 선택 가능 상태로 되돌리고 타이머 재시작
+addEventListener('pageshow', e=>{
+  if(e.persisted && document.body.classList.contains('questmode') && G.mode==='busy'){ G.mode='quest'; G.shownAt=0; }
+  Idle.poke();
+});
+
+el.restart.addEventListener('click', e=>{ e.stopPropagation(); e.preventDefault(); resetToStart(); });
+el.snd.addEventListener('click', e=>{
+  e.stopPropagation(); Sound.on=!Sound.on; el.snd.textContent = Sound.on ? '♪ ON' : '♪ OFF';
+  Sound.init(); try{ Sound.ctx && Sound.ctx.resume(); }catch(_){}
+});
+
+let rT=null;
+addEventListener('resize', ()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(el.world.classList.contains('on')) Forest.render(); },160); });
+
+/* =====================================================================
+   7. 초기화
+   ===================================================================== */
+drawSprite($('body'), FAIRY_BODY, false);
+drawSprite($('wingL'), FAIRY_WING, false);
+drawSprite($('wingR'), FAIRY_WING, true);
+
+// 이미 퀘스트 화면까지 본 경우(미니게임에서 돌아옴): 시작 화면 없이 퀘스트 선택 화면으로
+let reached=false;
+try{ reached = sessionStorage.getItem(CONFIG.storageKey)==='1'; }catch(e){}
+if(location.hash==='#intro'){ reached=false; try{ sessionStorage.removeItem(CONFIG.storageKey); }catch(e){} }
+if(reached){
+  el.start.classList.add('gone');
+  el.say.textContent = SCRIPT[SCRIPT.length-2].text;
+  Forest.render(); el.world.classList.add('on'); Motes.start();
+  el.fader.classList.add('on');
+  toQuest(false).then(()=>setTimeout(()=>{ el.fader.classList.remove('on'); el.topnav.classList.add('on'); },60));
+  document.addEventListener('pointerdown', ()=>Sound.init(), {once:true});
+}
+}
+</script>
+</body>
+</html>
