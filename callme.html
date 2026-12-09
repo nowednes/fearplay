@@ -135,6 +135,16 @@ body.touch .mi kbd{display:none}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #snd{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:6;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:rgba(255,255,255,.12);color:#e6ebea;font:13px Jua,sans-serif;cursor:pointer}
 #snd.on{background:rgba(0,177,169,.35)}
+#back{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;z-index:6;border:0;border-radius:999px;padding:0 14px 0 12px;min-height:36px;background:rgba(255,255,255,.12);color:#e6ebea;font:13px Jua,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+#back::before{content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:3px}
+#back:focus-visible,#snd:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn.sec{background:#fff;color:var(--ink);box-shadow:0 5px 0 #ddd5ca}
+.btn.sec:active{box-shadow:0 2px 0 #ddd5ca}
+.ask{margin:16px 0 6px;font-size:13px;color:#8a847d;text-align:center}
+.close{display:block;margin:12px auto 0;border:0;background:none;color:#8a847d;font:14px 'Gowun Dodum',sans-serif;cursor:pointer;min-height:36px;padding:0 12px}
+#idle{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:8;background:rgba(24,28,29,.9);color:#f4f1ea;font:22px Jua,sans-serif;padding:16px 26px;border-radius:16px;box-shadow:0 6px 0 #000;pointer-events:none;text-align:center;white-space:nowrap}
+#idle[hidden]{display:none}
+@media (max-width:600px){#idle{font-size:17px;padding:14px 18px}}
 </style>
 <div class="ov" id="menu" hidden>
   <div class="card" role="dialog" aria-label="메뉴판">
@@ -156,6 +166,16 @@ body.touch .mi kbd{display:none}
   </div>
 </div>
 <button id="snd">소리 켜기</button>
+<button id="back">돌아가기</button>
+<div class="ov" id="pause" hidden>
+  <div class="card" role="dialog" aria-label="돌아가기">
+    <button class="btn" id="pRestart">다시하기</button>
+    <p class="ask">다른 게임도 해 보고 싶나요?</p>
+    <button class="btn sec" id="pHome">처음 화면으로 돌아가기</button>
+    <button class="close" id="pClose">계속하기</button>
+  </div>
+</div>
+<div id="idle" hidden></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -647,7 +667,7 @@ function disableCall(){CALL.enabled=false;if(CALL.state==='ready'||CALL.state===
 function updateCallBtn(){$('callBtn').classList.toggle('dis',!(CALL.enabled&&(CALL.state==='ready'||CALL.state==='hold')));}
 const VOL_FULL=1.3;const volOf=h=>Math.min(1,h/VOL_FULL);
 const tri=u=>1-Math.abs(((u%2)+2)%2-1);
-function pressStart(){initAudio();if(!CALL.enabled||CALL.state!=='ready')return;CALL.state='hold';CALL.hold=0;CALL.pos=0;CALL.t0=performance.now();CALL.heart=.2;$('hb').classList.add('on');$('callBtn').classList.add('down');}
+function pressStart(){initAudio();if(!CALL.enabled||CALL.state!=='ready'||!$('pause').hidden)return;CALL.state='hold';CALL.hold=0;CALL.pos=0;CALL.t0=performance.now();CALL.heart=.2;$('hb').classList.add('on');$('callBtn').classList.add('down');}
 function pressEnd(){
   $('callBtn').classList.remove('down');
   if(CALL.state!=='hold')return;
@@ -856,6 +876,27 @@ function showResult(){
 }
 $('again').addEventListener('click',()=>{restart();});
 
+/* ===================== 돌아가기 · 자동 복귀 ===================== */
+const HOME_URL='https://nowednes.github.io/fearplay/';
+function goHome(){try{window.top.location.href=HOME_URL;}catch(e){location.href=HOME_URL;}}
+function openPause(){if(CALL.state==='hold'){CALL.state=CALL.enabled?'ready':'off';CALL.hold=0;CALL.pos=0;$('hb').classList.remove('on');}$('callBtn').classList.remove('down');updateCallBtn();$('pause').hidden=false;setTimeout(()=>$('pRestart').focus(),30);}
+function closePause(){$('pause').hidden=true;}
+$('back').addEventListener('click',e=>{e.stopPropagation();openPause();});
+$('pRestart').addEventListener('click',()=>{closePause();restart();});
+$('pHome').addEventListener('click',goHome);
+$('pClose').addEventListener('click',closePause);
+$('pause').addEventListener('click',e=>{if(e.target.id==='pause')closePause();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pause').hidden)closePause();});
+// 1분 동안 조작이 없으면 처음 화면으로 (50초부터 10초 카운트다운)
+let lastInput=Date.now();
+const touchInput=()=>{lastInput=Date.now();$('idle').hidden=true;};
+['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,touchInput,{capture:true,passive:true}));
+let idleShown=-1;
+setInterval(()=>{const idle=(Date.now()-lastInput)/1000;
+  if(idle>=60){lastInput=Date.now()+1e9;$('idle').textContent='처음 화면으로 돌아갑니다...';goHome();return;}
+  if(idle>=50){const n=Math.max(0,Math.ceil(60-idle));if(n!==idleShown||$('idle').hidden){idleShown=n;$('idle').textContent=`${n}초 후 처음 화면으로 돌아갑니다...`;$('idle').hidden=false;}}
+  else if(!$('idle').hidden)$('idle').hidden=true;},200);
+
 /* ===================== 초기화 ===================== */
 function resetWorld(){
   for(const k in TABLES)clearDishes(TABLES[k]);
@@ -874,7 +915,7 @@ function resetWorld(){
   $('barWrap').classList.remove('on');$('hb').classList.remove('on');$('ex').classList.remove('on');
   [...$('letters').children].forEach(s=>{s.classList.remove('on');s.style.visibility='';});$('letters').className='';
   document.querySelectorAll('.shard').forEach(s=>s.remove());
-  hideBox();setGuide('');$('menu').hidden=true;$('result').hidden=true;
+  hideBox();setGuide('');$('menu').hidden=true;$('result').hidden=true;$('pause').hidden=true;
   camFocus=null;zoomGoal=1;stage=0;setDots(0);
   if(AU.ctx){const t=AU.ctx.currentTime;AU.bgm.gain.cancelScheduledValues(t);AU.bgm.gain.setValueAtTime(BGM_VOL,t);AU.amb.gain.cancelScheduledValues(t);AU.amb.gain.setValueAtTime(.5,t);}
   updateCallBtn();
