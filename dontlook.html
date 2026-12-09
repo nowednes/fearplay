@@ -21,7 +21,7 @@ body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic"
 #fxm{mix-blend-mode:multiply;pointer-events:none}
 #fx{pointer-events:none}
 #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(0,0,0,.35) 80%,rgba(0,0,0,.8) 100%)}
-#hud{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.22em;color:rgba(0,0,0,.5);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#hud{position:fixed;top:calc(28px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.22em;color:rgba(0,0,0,.5);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 #hud b{font-weight:800;color:#111;letter-spacing:.08em;font-size:14px;margin-left:.5em}
 #subtitle{position:fixed;left:50%;transform:translateX(-50%);bottom:8vh;width:max-content;max-width:92vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .22s}
 #subtitle.on{opacity:1}
@@ -45,6 +45,20 @@ body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic"
 .btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(1px)}
 .btn:focus-visible,.link:focus-visible,#skip:focus-visible{outline:3px solid #888;outline-offset:3px}
 .link{display:block;margin:14px auto 0;background:none;border:none;color:#222;font:700 13px/1 Pretendard,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:8px}
+#backBtn{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:20;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border:1.5px solid rgba(0,0,0,.55);border-radius:999px;background:rgba(255,255,255,.85);color:#111;font:700 14px/1 Pretendard,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#backBtn:hover{background:#fff}
+#backBtn:focus-visible,#menu button:focus-visible{outline:3px solid #888;outline-offset:3px}
+#menu{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:24px}
+#menu.show{display:flex}
+#menu .box{position:relative;width:min(340px,100%);padding:34px 26px 26px;border-radius:10px;background:#fff;color:#111;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+#menu .ttl{font-size:13px;font-weight:800;letter-spacing:.3em;color:#666;margin-bottom:20px}
+#menu .mbtn{display:block;width:100%;min-height:52px;border-radius:999px;font:800 16px/1 Pretendard,system-ui,sans-serif;cursor:pointer}
+#menuRetry{border:none;background:#111;color:#fff}
+#menuHome{border:1.5px solid #111;background:#fff;color:#111}
+#menu .ask{margin:24px 0 8px;font-size:12px;font-weight:600;color:#777}
+#menuClose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:none;background:none;font:400 26px/1 system-ui,sans-serif;color:#555;cursor:pointer}
+#idle{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;padding:18px 28px;border-radius:8px;background:rgba(0,0,0,.86);color:#fff;font:700 clamp(16px,2.4vw,22px)/1.4 Pretendard,system-ui,sans-serif;text-align:center;pointer-events:none;white-space:nowrap}
+#idle.show{display:block}
 #debug{position:fixed;left:8px;top:8px;font:11px/1.4 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.65);padding:6px 8px;white-space:pre;display:none;pointer-events:none}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:15px;line-height:1.6;background:#000}
 @media (prefers-reduced-motion:reduce){.panel,#hint,#subtitle{transition:none}}
@@ -76,6 +90,17 @@ body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic"
     <button id="btnRetry" class="btn">다시하기</button>
   </div>
 </section>
+<button id="backBtn" aria-haspopup="dialog">‹ 돌아가기</button>
+<div id="menu" role="dialog" aria-modal="true" aria-label="돌아가기">
+  <div class="box">
+    <button id="menuClose" aria-label="닫기">×</button>
+    <p class="ttl">MENU</p>
+    <button id="menuRetry" class="mbtn">다시하기</button>
+    <p class="ask">다른 게임도 해 보고 싶나요?</p>
+    <button id="menuHome" class="mbtn">처음 화면으로 돌아가기</button>
+  </div>
+</div>
+<div id="idle" role="status" aria-live="polite"></div>
 <div id="debug"></div>
 <div id="err">Three.js를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>
 
@@ -718,6 +743,8 @@ function drawFG(){
 const keys={};
 const joy={active:false,id:null,x:0,y:0};
 window.addEventListener('keydown',e=>{
+  if(Menu.open){if(e.key==='Escape')Menu.hide();return;}
+  if(e.key==='Escape'){Menu.show();return;}
   SFX.init();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   keys[e.key.length===1?e.key.toLowerCase():e.key]=true;
@@ -1248,8 +1275,36 @@ let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;
-  update(dt);render();
+  if(!Menu.open)update(dt);
+  render();
 }
+/* ------------------------------ back menu + idle timeout ------------------------------ */
+const HOME_URL='https://nowednes.github.io/fearplay/';
+function goHome(){                      // same tab, plain address -> the site's very first screen
+  try{if(window.top!==window){window.top.location.href=HOME_URL;return;}}catch(_){}
+  window.location.href=HOME_URL;
+}
+const Menu={open:false,el:$('menu'),
+  show(){if(this.open)return;this.open=true;this.el.classList.add('show');for(const k in keys)keys[k]=false;joy.active=false;joy.x=joy.y=0;dom.knob.style.transform='';$('menuRetry').focus();},
+  hide(){this.open=false;this.el.classList.remove('show');last=performance.now();}
+};
+$('backBtn').addEventListener('click',e=>{e.stopPropagation();Menu.show();});
+$('menuClose').addEventListener('click',()=>Menu.hide());
+Menu.el.addEventListener('pointerdown',e=>{if(e.target===Menu.el)Menu.hide();});
+$('menuRetry').addEventListener('click',()=>{Menu.hide();retry();});      // back to this game's start (intro)
+$('menuHome').addEventListener('click',goHome);
+// 60 s without any input -> first screen of the site; countdown shown for the last 10 s
+const IDLE_LIMIT=60, IDLE_WARN=50;
+let lastInput=performance.now(),idleLeaving=false;
+for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart'])window.addEventListener(ev,()=>{lastInput=performance.now();},{passive:true,capture:true});
+const idleEl=$('idle');
+setInterval(()=>{
+  if(idleLeaving)return;
+  const idle=(performance.now()-lastInput)/1000;
+  if(idle>=IDLE_LIMIT){idleLeaving=true;idleEl.textContent='0초 후 처음 화면으로 돌아갑니다...';goHome();return;}
+  if(idle>=IDLE_WARN){idleEl.textContent=Math.ceil(IDLE_LIMIT-idle)+'초 후 처음 화면으로 돌아갑니다...';idleEl.classList.add('show');}
+  else idleEl.classList.remove('show');
+},200);
 window.addEventListener('resize',()=>{layout();});
 document.addEventListener('visibilitychange',()=>{last=performance.now();});
 layout();
