@@ -29,6 +29,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ov.on{display:flex}
 .ov h1{margin:0;font-family:var(--f-title);font-weight:400;font-size:clamp(34px,7vw,64px)}.ov p{margin:0;max-width:34em;line-height:1.6;opacity:.9;word-break:keep-all}
 .btn{font-size:clamp(20px,4vw,30px);font-weight:400;font-family:inherit;padding:14px 44px;border:0;border-radius:16px;background:var(--accent);color:#1a1a1a;box-shadow:0 6px 0 #9e0a66;cursor:pointer}
+.btn.alt{background:#ffffff;box-shadow:0 6px 0 #8a8a8a}.btn.alt:active{box-shadow:0 3px 0 #8a8a8a}
+.sub{font-size:14px;opacity:.8;margin-top:10px}
+#menu{z-index:50}
+#idle{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100;display:none;padding:18px 28px;border-radius:16px;background:#000000dd;color:#ffffff;border:3px solid var(--accent);font-size:clamp(18px,3.6vw,28px);font-weight:700;text-align:center;pointer-events:none;word-break:keep-all}
+#idle.on{display:block}
 .btn:active{transform:translateY(3px);box-shadow:0 3px 0 #9e0a66}
 #F{font-family:var(--f-title);font-size:clamp(130px,32vw,280px);font-weight:400;color:#ff2fa0;line-height:1;text-shadow:0 8px 0 #00000066;animation:shake .5s 3}
 @keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
@@ -70,12 +75,14 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:
 </style></head><body>
 <div id="stage"><canvas id="cv"></canvas>
 <div id="timer" class="g">120</div>
-<button id="rst" class="g" title="다시하기" aria-label="다시하기: 발표를 중단하고 처음 화면으로 돌아가기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+<button id="rst" class="g" title="돌아가기" aria-label="돌아가기: 다시하기 또는 처음 화면으로 돌아가기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
 <div id="scr" class="g"><div id="scrIn"></div></div>
 <div id="bubble"></div><div id="hint"></div>
 <input id="typing" class="g" placeholder="말하기" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="text" aria-label="말하기" data-lpignore="true" data-form-type="other">
 <div id="start" class="ov on"><h1>발표 시뮬레이션</h1><p>주어진 시간에 맞춰 발표를 마치세요.<br>말실수를 하면 관객의 시선이 집중되고, 긴장으로 말할 수 없습니다.<br>한 번 뱉은 말은 주워담을 수 없어요.</p><button class="btn" id="go">START</button></div>
 <div id="result" class="ov"></div>
+<div id="menu" class="ov"><button class="btn" id="again">다시하기</button><div class="sub">다른 게임도 해 보고 싶나요?</div><button class="btn alt" id="home" style="margin-top:-6px">처음 화면으로 돌아가기</button></div>
+<div id="idle" role="alert" aria-live="assertive"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -252,7 +259,7 @@ function startGame(){resetState();buildScript();if(MOB())renewInput('',false);el
  try{actx=actx||new AudioContext();actx.resume()}catch(e){}
  $('start').classList.remove('on');$('result').classList.remove('on');document.body.classList.add('play');
  G.playing=true;G.t0=performance.now();SB.next=G.t0+1500+Math.random()*1000;SB.pnext=G.t0+10000+Math.random()*10000;behInit(G.t0);layout();el.focus({preventScroll:true})}
-function toStart(){if(alarmGain)alarmGain.gain.value=0;clearTimeout(say.t);clearTimeout(G.stp);G.stp=0;G.playing=false;sbReset();behReset();if(G.ev)endEvent();el.blur();resetState();el.value='';el.readOnly=false;composing=false;
+function toStart(){$('menu').classList.remove('on');if(alarmGain)alarmGain.gain.value=0;clearTimeout(say.t);clearTimeout(G.stp);G.stp=0;G.playing=false;sbReset();behReset();if(G.ev)endEvent();el.blur();resetState();el.value='';el.readOnly=false;composing=false;
  $('hint').style.display='none';$('bubble').style.display='none';$('timer').textContent=LIMIT;
  document.body.classList.remove('play');$('result').classList.remove('on');$('start').classList.add('on');buildScript()}
 function remaining(now){return LIMIT-(now-G.t0)/1000}
@@ -269,7 +276,17 @@ function alarm(){try{actx=actx||new AudioContext();actx.resume();alarmGain=actx.
 
 $('go').onclick=startGame;
 
-$('rst').addEventListener('mousedown',e=>e.preventDefault());$('rst').onclick=toStart;
+$('rst').addEventListener('mousedown',e=>e.preventDefault());$('rst').onclick=()=>{el.blur();$('menu').classList.add('on')};
+$('again').onclick=()=>{$('menu').classList.remove('on');toStart()};
+const HOME_URL='https://nowednes.github.io/fearplay/';
+$('home').onclick=()=>{location.href=HOME_URL};
+/* 무조작 60초 → 50초에 안내(10초 카운트다운) → 0초에 처음 화면(HOME_URL)으로 이동 */
+{let last=Date.now(),gone=false;const box=$('idle');
+ const act=()=>{last=Date.now();if(box.classList.contains('on'))box.classList.remove('on')};
+ ['mousemove','mousedown','mouseup','click','wheel','keydown','keyup','touchstart','touchmove','pointerdown','scroll','input','compositionupdate'].forEach(k=>window.addEventListener(k,act,{passive:true,capture:true}));
+ setInterval(()=>{if(gone)return;const e=(Date.now()-last)/1000;
+  if(e>=60){gone=true;location.href=HOME_URL;return}
+  if(e>=50){box.textContent=Math.ceil(60-e)+'초 후 처음 화면으로 돌아갑니다...';box.classList.add('on')}},200)}
 
 /* ---------- 관객 말풍선 (연출 전용, 점수·타이머·판정과 무관) ---------- */
 const SBTX=["안 들려요","피피티 밤티;","졸리다...","이 사람보단 점수 잘 받겠지","...(빤히 쳐다본다)","소곤소곤...","ㅋㅋㅋ","별론데?","아닌 거 같은데...","이 사람 드랍할 건가?","대학생 맞음?","야 우냐?"],SBSTARE=4,
