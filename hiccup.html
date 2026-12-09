@@ -20,16 +20,21 @@ button:disabled{background:rgba(160,160,160,.6);color:#777;cursor:default}
 .card{background:rgba(255,255,255,.78);border-radius:8px;padding:26px 30px;max-width:440px;text-align:center;line-height:1.7;word-break:keep-all;overflow-wrap:break-word;box-shadow:0 4px 24px rgba(0,0,0,.35)}
 .card h1{margin:0 0 8px;font-size:39px}.card p{margin:0 0 16px;font-size:22px}
 .card button{background:#6b4a2b;color:#fff;padding:12px 30px}
+#menu{background:rgba(0,0,0,.35)}#menu .card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:min(320px,100%)}
+#menu .sm{font-size:14px;line-height:1.3;margin:10px 0 -4px;color:#4a3a2a}#menu .x{position:absolute;top:4px;right:6px;background:none;color:#3a2a1c;padding:2px 10px;font-size:26px;line-height:1}
+#idle{pointer-events:none}#idle .card p{margin:0;font-size:26px}
 #rgb{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:0}
 @media(max-width:560px){#gw{order:3;flex-basis:100%}.row{justify-content:space-between}.card{padding:20px 20px}}
 #dlg{pointer-events:none;align-items:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}#dlg .card{pointer-events:auto}
 </style></head><body>
 <!-- fx: rgb overlay + head ghosts + swirl -->
 <canvas id="c"></canvas><div id="rgb"></div>
-<div id="hud"><div class="row"><div class="chip" id="clk">PM 10:00</div><div id="gw"><div id="gf"></div><div id="gt">학습 진행도 0%</div></div><button id="rs">다시하기</button></div>
+<div id="hud"><div class="row"><div class="chip" id="clk">PM 10:00</div><div id="gw"><div id="gf"></div><div id="gt">학습 진행도 0%</div></div><button id="rs">돌아가기</button></div>
 <div class="acts"><button id="bB">숨 참기</button><button id="bD">물 마시기</button><button id="bH">고개 숙이기</button></div></div>
 <div class="pn" id="intro"><div class="card"><p>시험기간, 오늘 꼭 이 분량을 끝내야 하는데...<br>자꾸 딸꾹질이 나온다.<br><br>남들에게 민폐 끼치지 않게 조심해서 공부하자.</p><button id="st">공부 시작</button></div></div>
 <div class="pn" id="dlg"><div class="card"><p id="dt"></p><button id="dk">죄송합니다</button></div></div>
+<div class="pn" id="menu"><div class="card"><button class="x" id="mx" aria-label="닫기">×</button><button id="mR">다시하기</button><div class="sm">다른 게임도 해 보고 싶나요?</div><button id="mH">처음 화면으로 돌아가기</button></div></div>
+<div class="pn" id="idle"><div class="card"><p id="it2"></p></div></div>
 <div class="pn" id="end"><div class="card"><h1 id="et"></h1><p id="ep"></p><button id="er">다시하기</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -237,9 +242,21 @@ hold(B.breath,'breath');hold(B.bow,'bow');
 addEventListener('pointerup',stopAll);addEventListener('blur',stopAll);
 B.drink.addEventListener('click',()=>{if(B.drink.disabled||st!=='play'||g.water<=0||g.breath||g.bow||g.drink>0)return;g.drink=5;sDrink();ui()});
 $('st').addEventListener('click',()=>{initA();g=mk();st='play';lastM=-1;it=0;f1=f2=f3=0;ig=0;gazing=false;shake=0;bw=0;wl=5;fp.visible=false;$('intro').style.display='none'});
-$('rs').addEventListener('click',reset);$('dk').addEventListener('click',()=>{const e=g.ev;if(e&&e.k==='warn'&&e.ph==='talk'){e.ph='back';e.i=0;e.wp=[[0,-1.8],[e.n.x,-1.8],[e.n.x,e.n.z]];$('dlg').style.display='none'}});$('er').addEventListener('click',reset);
+const HOME='https://nowednes.github.io/fearplay/';let pz=false;
+function menuOpen(o){pz=o;if(o)stopAll();$('menu').style.display=o?'flex':'none'}
+$('rs').addEventListener('click',()=>menuOpen(true));$('mx').addEventListener('click',()=>menuOpen(false));
+$('menu').addEventListener('click',e=>{if(e.target===$('menu'))menuOpen(false)});
+$('mR').addEventListener('click',()=>{menuOpen(false);reset()});
+$('mH').addEventListener('click',()=>{location.href=HOME});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pz)menuOpen(false)});
+let lastAct=Date.now();
+const act=()=>{lastAct=Date.now();$('idle').style.display='none'};
+['mousemove','mousedown','mouseup','keydown','keyup','touchstart','touchmove','pointerdown','pointermove','wheel','scroll','click'].forEach(ev=>addEventListener(ev,act,{passive:true,capture:true}));
+setInterval(()=>{const sec=(Date.now()-lastAct)/1000;
+ if(sec>=60){location.href=HOME;return}
+ if(sec>=50){$('it2').textContent=Math.max(1,Math.ceil(60-sec))+'초 후 처음 화면으로 돌아갑니다...';$('idle').style.display='flex'}},200);$('dk').addEventListener('click',()=>{const e=g.ev;if(e&&e.k==='warn'&&e.ph==='talk'){e.ph='back';e.i=0;e.wp=[[0,-1.8],[e.n.x,-1.8],[e.n.x,e.n.z]];$('dlg').style.display='none'}});$('er').addEventListener('click',reset);
 document.addEventListener('pointerdown',()=>initA());
-function frame(){const now=performance.now()/1000,dt=Math.min(.05,now-last);last=now;
+function frame(){const now=performance.now()/1000,dt=Math.min(.05,now-last);last=now;if(pz){ren.render(scene,cam);requestAnimationFrame(frame);return}
  if(st!=='end'){AT+=dt;
   if(st==='intro'){if(!f3)it+=dt;gazing=it<ig;if(!f2&&it>=3){f2=1;hic(true);gazing=true}if(!f3&&it>=6.2){f3=1;gazing=false;$('intro').style.display='flex'}anim(dt)}
   else if(st==='play'){play(dt);if(st!=='end')anim(dt)}
