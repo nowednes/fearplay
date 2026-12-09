@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>시선 피하기 — Avoid Eye Contact</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: tense, deadpan, black-and-white
+   IDEA: an ink sketch of two eyes holding a rendered, mirror-like eyeball
+   PICTURE: the eyes are the whole screen; the lecture hall lives in the cornea
+   COLOUR and TYPE: black, white, greys only; Pretendard
+   LAYOUT: eyes centred, subtitles and controls hint small at the bottom */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;color:#fff}
+#stage{position:fixed;inset:0;will-change:transform}
+#scene{position:absolute;inset:0}
+#scene canvas,#fxm,#fx{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#bg,#fg{visibility:hidden}
+#fxm{mix-blend-mode:multiply;pointer-events:none}
+#fx{pointer-events:none}
+#vignette{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(0,0,0,.35) 80%,rgba(0,0,0,.8) 100%)}
+#hud{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.22em;color:rgba(0,0,0,.5);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#hud b{font-weight:800;color:#111;letter-spacing:.08em;font-size:14px;margin-left:.5em}
+#subtitle{position:fixed;left:50%;transform:translateX(-50%);bottom:8vh;width:max-content;max-width:92vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .22s}
+#subtitle.on{opacity:1}
+#subtitle span{display:inline-block;padding:.5em 1.15em .55em;background:rgba(0,0,0,.88);color:#fff;font-weight:600;font-size:clamp(15px,2.3vw,23px);line-height:1.35;border-radius:3px;letter-spacing:-.01em}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:3vh;font-size:13px;font-weight:600;letter-spacing:.04em;color:rgba(0,0,0,.42);pointer-events:none;opacity:0;transition:opacity .5s;white-space:nowrap}
+#hint.on{opacity:1}
+#joy{position:fixed;width:128px;height:128px;border-radius:50%;display:none;touch-action:none;background:#fff;border:3px solid #111}
+#joy::after{content:"";position:absolute;inset:14px;border-radius:50%;border:1.5px dashed rgba(0,0,0,.2)}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 10%,transparent 12%),radial-gradient(circle,#000 0 40%,#333 42% 80%,#111 84%);z-index:1}
+#skip{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));padding:9px 16px;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(0,0,0,.4);color:#fff;font:600 12px/1 Pretendard,system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;display:none}
+#skip.show{display:block}
+#fade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;padding:24px}
+.panel.show{opacity:1;pointer-events:auto}
+.card{text-align:center;max-width:560px;padding:34px 40px 28px}
+#over h2{font-size:clamp(46px,10vw,88px);font-weight:900;letter-spacing:.02em;line-height:1;color:#2e2e2e;text-shadow:0 2px 0 rgba(255,255,255,.6),0 -2px 0 rgba(0,0,0,.5)}
+#over .label{margin-top:22px;font-size:12px;letter-spacing:.45em;font-weight:800;color:#222;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#finalTime{margin-top:6px;font:800 clamp(30px,6vw,44px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#111;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+#rank{margin-top:10px;font-size:14px;font-weight:700;color:#2a2a2a;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.btn{margin-top:28px;padding:15px 42px;border:none;border-radius:999px;background:#111;color:#fff;font:800 17px/1 Pretendard,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.link:focus-visible,#skip:focus-visible{outline:3px solid #888;outline-offset:3px}
+.link{display:block;margin:14px auto 0;background:none;border:none;color:#222;font:700 13px/1 Pretendard,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding:8px}
+#debug{position:fixed;left:8px;top:8px;font:11px/1.4 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.65);padding:6px 8px;white-space:pre;display:none;pointer-events:none}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:15px;line-height:1.6;background:#000}
+@media (prefers-reduced-motion:reduce){.panel,#hint,#subtitle{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="scene">
+    <canvas id="bg"></canvas>
+    <canvas id="gl"></canvas>
+    <canvas id="fg"></canvas>
+  </div>
+  <canvas id="fxm"></canvas>
+  <canvas id="fx"></canvas>
+</div>
+<div id="vignette"></div>
+<div id="hud">SURVIVAL<b id="time">00:00.00</b></div>
+<div id="subtitle"><span></span></div>
+<div id="hint">방향키로 시선 피하기</div>
+<div id="joy"><div id="knob"></div></div>
+<button id="skip">SKIP ›</button>
+<div id="fade"></div>
+<section id="over" class="panel">
+  <div class="card">
+    <h2>GAME OVER</h2>
+    <p class="label">SURVIVAL TIME</p>
+    <p id="finalTime">00:00.00</p>
+    <p id="rank"></p>
+    <button id="btnRetry" class="btn">다시하기</button>
+  </div>
+</section>
+<div id="debug"></div>
+<div id="err">Three.js를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE){ document.getElementById('err').style.display='flex'; return; }
+
+/* =========================================================================
+   CONFIG — 판정/연출 수치는 모두 여기서 조정
+   ========================================================================= */
+const CONFIG = {
+  /* ── 눈 마주침 판정 (즉시 발각) ─────────────────────────────────────
+     조건 A(위치): 교수님 얼굴 원이 눈동자 중앙 영역과 FACE_OVERLAP_MIN 이상 겹침
+     조건 B(시선): 교수님 고개가 플레이어 쪽을 향하고, 플레이어 시선과도 마주 봄
+     A와 B가 단 한 프레임이라도 동시에 성립하면 그 즉시 발각 (유지 시간 없음) */
+  CENTER_ZONE_R: 0.36,         // 중앙 판정 영역 반지름 (홍채 반지름 = 1). 클수록 엄격
+  FACE_OVERLAP_MIN: 0.30,      // 얼굴 면적 중 중앙 영역에 들어와야 하는 비율. 낮을수록 엄격
+  FACING_ANGLE_DEG: 30,        // 교수님 고개가 플레이어 방향에서 벗어나도 되는 허용 각도. 클수록 엄격
+  GAZE_ALIGN_EXTRA_DEG: 20,    // 교수님 얼굴 방향 vs 플레이어 시선의 역방향 허용 각도 = 위 값 + 이 값
+
+  /* ── 교수님 이동 가능 범위 (플레이어 시선에 연동) ─────────────────── */
+  ZONE_HALF_YAW_DEG: 26,       // 시선 방향 좌우로 교수님이 있을 수 있는 반각 (좁을수록 시선 근처에 머묾)
+  ZONE_MAX_LAG_DEG: 16,        // 범위 중심이 실제 시선보다 뒤처질 수 있는 최대 각도
+  ZONE_STIFFNESS: 5.0,         // 범위가 시선을 따라가는 탄성 (클수록 빨리 따라감)
+  ZONE_DAMPING: 4.2,           // 범위 이동의 관성 감쇠 (클수록 출렁임 적음)
+  ZONE_V_FOLLOW: 1.5,          // 눈동자 Y값을 거리 범위로 반영하는 속도
+  ZONE_DIST_FAR: [4.6, 8.5],   // 눈동자가 아래(-1)일 때 교수님 거리 범위(m) — 멀리
+  ZONE_DIST_MID: [2.6, 7.0],   // 눈동자가 가운데(0)일 때
+  ZONE_DIST_NEAR: [1.8, 4.4],  // 눈동자가 위(+1)일 때 — 가까이
+  RETURN_SPEED_MUL: 2.6,       // 범위 밖으로 밀려났을 때 범위 안으로 서둘러 걸어 돌아오는 속도 배율
+  FIDGET_LIMIT: 2.2,           // 눈동자를 계속 크게 굴리면 쌓이는 ‘수상함’ 한도 — 넘으면 교수님이 홱 돌아봄
+
+  /* ── 교수님 움직임 (시간이 지나도 변하지 않음) ────────────────────── */
+  PROF_SPEED: 0.7,             // 기본 걷기 속도(m/s)
+  PROF_STOP_RATE: 0.35,        // 걷다가 갑자기 멈추는 빈도(/초)
+  TURN_SPEED: 2.6,             // 고개 돌리는 속도(rad/s)
+  SNAP_BOOST: 2.8,             // 플레이어 쪽으로 홱 돌아볼 때 추가 배율
+  LOOK_FREQ: 0.7,              // 플레이어를 바라보는 행동 가중치
+  APPROACH_FREQ: 0.4,          // 플레이어 쪽으로 다가오는 행동 가중치
+  GLANCE_CHANCE: 0.25,         // 멈췄을 때 플레이어를 홱 돌아볼 확률
+  EYE_DRIFT: 0.12,             // 손을 떼면 눈동자가 정면으로 끌려가는 힘
+  GRACE_TIME: 4,               // 게임 시작 직후 교수님이 플레이어를 직접 노리지 않는 시간(초)
+
+  /* ── 발각 연출 ─────────────────────────────────────────────────── */
+  CATCH_FACE_FILL: 0.82,       // 발각 시 교수님 얼굴 가장자리가 닿을 홍채 반지름 비율 (1 = 홍채 가득)
+  CATCH_EYE_SCALE: 0.5,        // 교수님 눈 그래픽 크기 (두 눈 사이 거리 대비 너비)
+  // 반사
+  RT_SIZE: 640,
+  RT_FOV: 104,
+  FISHEYE_MAX_DEG: 48,   // 홍채 가장자리에 비치는 시야 반각 (작을수록 확대)
+  REFL_AMOUNT: 0.85,
+  // 눈
+  EYE_BU: 0.62, EYE_BL: 0.54, IRIS_R: 0.56, EYEBALL_R: 1.25,
+  MIN_INSIDE: 0.70,      // 홍채가 눈 영역 안에 있어야 하는 최소 비율
+  GAZE_YAW_DEG: 62,            // 눈동자 좌우 끝 = 강의실 시선 좌우 각도
+  GAZE_PITCH_BASE_DEG: 6,      // 눈동자 가운데일 때 시선 높이 (교수님 얼굴 높이 근처)
+  GAZE_UP_DEG: 20, GAZE_DOWN_DEG: 14,
+  EYE_SPEED: 1.45, EYE_ACCEL: 11,
+};
+const DEBUG = /[?&]debug/.test(location.search);
+
+/* ------------------------------ utils ------------------------------ */
+const $ = id => document.getElementById(id);
+const V3 = THREE.Vector3;
+const DEG = Math.PI/180;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const wrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;};
+const approachAng=(c,t,sp,dt)=>{const d=wrap(t-c);return c+clamp(d*Math.min(1,10*dt),-sp*dt,sp*dt);};
+const approachLin=(c,t,sp,dt)=>{const d=t-c;return c+clamp(d*Math.min(1,10*dt),-sp*dt,sp*dt);};
+const easeOut=t=>1-Math.pow(1-t,3);
+const easeOutBack=t=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);};
+const fmtTime=s=>{const m=Math.floor(s/60),ss=Math.floor(s%60),cs=Math.floor((s*100)%100);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')+'.'+String(cs).padStart(2,'0');};
+const gray=v=>(v<<16)|(v<<8)|v;            // 0..255 -> grey hex (no colour anywhere)
+const _v1=new V3(),_v2=new V3(),_v3=new V3(),_v4=new V3(),_v5=new V3();
+let CLOCK=0;
+
+/* ------------------------------ DOM ------------------------------ */
+const dom={bg:$('bg'),gl:$('gl'),fg:$('fg'),fxm:$('fxm'),fx:$('fx'),scene:$('scene'),stage:$('stage'),vignette:$('vignette'),hud:$('hud'),time:$('time'),sub:$('subtitle'),subSpan:document.querySelector('#subtitle span'),hint:$('hint'),joy:$('joy'),knob:$('knob'),skip:$('skip'),fade:$('fade'),over:$('over'),finalTime:$('finalTime'),rank:$('rank'),debug:$('debug')};
+const ctxBg=dom.bg.getContext('2d'),ctxFg=dom.fg.getContext('2d'),ctxFxm=dom.fxm.getContext('2d'),ctxFx=dom.fx.getContext('2d');
+if(DEBUG) dom.debug.style.display='block';
+
+/* ------------------------------ renderer ------------------------------ */
+const renderer=new THREE.WebGLRenderer({canvas:dom.gl,antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const classScene=new THREE.Scene();
+classScene.background=new THREE.Color(gray(200));
+const introCam=new THREE.PerspectiveCamera(58,1,0.05,80);
+const eyeCam=new THREE.PerspectiveCamera(CONFIG.RT_FOV,1,0.05,80);
+const rt=new THREE.WebGLRenderTarget(CONFIG.RT_SIZE,CONFIG.RT_SIZE,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+const eyeScene=new THREE.Scene();
+const orthoCam=new THREE.OrthographicCamera(0,1,1,0,-10,10);
+
+/* ------------------------------ materials (greyscale toon) ------------------------------ */
+function makeGradient(){
+  const c=document.createElement('canvas');c.width=3;c.height=1;const x=c.getContext('2d');
+  [110,192,255].forEach((v,i)=>{x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i,0,1,1);});
+  const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return t;
+}
+const GRAD=makeGradient();
+const matCache={};
+function toon(g,opts){
+  const hex=gray(g);
+  if(!opts){ if(matCache[hex]) return matCache[hex]; return (matCache[hex]=new THREE.MeshToonMaterial({color:hex,gradientMap:GRAD})); }
+  return new THREE.MeshToonMaterial(Object.assign({color:hex,gradientMap:GRAD},opts));
+}
+const basic=g=>new THREE.MeshBasicMaterial({color:gray(g)});
+const OUT_MAT=new THREE.MeshBasicMaterial({color:0x111111,side:THREE.BackSide});
+const LINE_MAT=new THREE.LineBasicMaterial({color:0x1a1a1a});
+function hull(mesh,t){
+  t=t||0.012;const g=mesh.geometry;if(!g.boundingBox)g.computeBoundingBox();const s=new V3();g.boundingBox.getSize(s);
+  const o=new THREE.Mesh(g,OUT_MAT);o.scale.set(1+2*t/Math.max(s.x,0.02),1+2*t/Math.max(s.y,0.02),1+2*t/Math.max(s.z,0.02));mesh.add(o);return mesh;
+}
+function edges(mesh){mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry,25),LINE_MAT));return mesh;}
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+function box(w,h,d,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(parent||classScene).add(m);return m;}
+
+/* =========================================================================
+   UNIVERSITY LECTURE HALL (3D, greyscale toon shading)
+   ========================================================================= */
+const ROW_Z=[], ROW_N=8; for(let i=0;i<ROW_N;i++) ROW_Z.push(-3.6+i*1.25);
+const STEP_H=0.2;
+const floorY=z=>STEP_H*clamp(Math.floor((z+4.22)/1.25),0,8);
+const SEAT_X=[-4.2,-3.25,-2.3,-1.35,1.35,2.3,3.25,4.2];
+const PLAYER_ROW=1, PLAYER_X=1.35;
+const PLAYER_HEAD=new V3(PLAYER_X,floorY(ROW_Z[PLAYER_ROW])+1.2,ROW_Z[PLAYER_ROW]+0.08);
+const CLASS_CENTER=new V3(0.3,1.6,0.0);
+const students=[];
+
+function slideTexture(){
+  return canvasTex(1280,720,(x,w,h)=>{
+    x.fillStyle='#f1f1f1';x.fillRect(0,0,w,h);
+    x.fillStyle='#262626';x.fillRect(0,0,w,118);
+    x.fillStyle='#ffffff';x.font='bold 54px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';x.fillText('Week 7 · 지난주 내용 복습',60,78);
+    x.fillStyle='#2b2b2b';x.font='38px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    ['• 정의와 기본 성질','• 지난주 증명 다시 보기','• 예제 3 — 직접 풀어보기','• 질문 있나요?'].forEach((s,i)=>x.fillText(s,70,215+i*86));
+    x.strokeStyle='#2b2b2b';x.lineWidth=4;x.beginPath();x.moveTo(760,610);x.lineTo(1200,610);x.moveTo(780,620);x.lineTo(780,200);x.stroke();
+    [0.35,0.6,0.45,0.85,0.7].forEach((v,i)=>{x.fillStyle=['#9a9a9a','#6e6e6e','#b5b5b5','#3a3a3a','#888'][i];x.fillRect(820+i*76,610-v*380,52,v*380);});
+    x.fillStyle='#777';x.font='28px "Pretendard",sans-serif';x.fillText('23 / 48',1120,690);
+  });
+}
+function buildHall(){
+  const W=14, D=16.5, H=5.2, ZC=-0.25;
+  const wallT=canvasTex(64,256,(x,w,h)=>{x.fillStyle='#d9d9d9';x.fillRect(0,0,w,h);x.fillStyle='#9a9a9a';x.fillRect(0,h*0.8,w,h*0.2);x.fillStyle='#5e5e5e';x.fillRect(0,h*0.8-4,w,4);});
+  const ceilT=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#ececec';x.fillRect(0,0,w,h);x.strokeStyle='#b8b8b8';x.lineWidth=2;x.strokeRect(1,1,w-2,h-2);});
+  ceilT.wrapS=ceilT.wrapT=THREE.RepeatWrapping;ceilT.repeat.set(10,12);
+  const wallM=toon(255,{map:wallT,side:THREE.BackSide}),floorM=toon(128,{side:THREE.BackSide}),ceilM=toon(255,{map:ceilT,side:THREE.BackSide});
+  const g=new THREE.BoxGeometry(W,H,D);
+  const room=new THREE.Mesh(g,[wallM,wallM,ceilM,floorM,wallM,wallM]);room.position.set(0,H/2,ZC);classScene.add(room);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),LINE_MAT);e.position.copy(room.position);classScene.add(e);
+  const zFront=ZC-D/2, zBack=ZC+D/2;
+
+  // tiered floor (each step a block from the floor up)
+  for(let i=1;i<=8;i++){
+    const zs=-4.22+i*1.25,dep=zBack-zs;
+    edges(box(W-0.04,STEP_H*i,dep,toon(i%2?136:124),0,STEP_H*i/2,zs+dep/2));
+  }
+  // projection screen + frame
+  edges(box(7.7,4.35,0.08,toon(40),0,2.95,zFront+0.05));
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(7.3,4.1),new THREE.MeshBasicMaterial({map:slideTexture()}));scr.position.set(0,2.95,zFront+0.1);classScene.add(scr);
+  // speakers
+  for(const s of [-1,1]) edges(box(0.5,0.8,0.4,toon(60),s*5.7,4.2,zFront+0.25));
+  // projector
+  edges(box(0.55,0.24,0.5,toon(150),0,4.82,-1.2));
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.1,16),toon(30));lens.rotation.x=Math.PI/2;lens.position.set(0,4.82,-1.5);classScene.add(lens);
+  box(0.05,0.36,0.05,toon(90),0,5.02,-1.2);
+  // lectern + laptop + mic
+  edges(box(0.86,1.05,0.56,toon(80),-3.8,0.525,-6.6));
+  const top=edges(box(0.98,0.05,0.66,toon(110),-3.8,1.09,-6.62));top.rotation.x=0.12;
+  edges(box(0.36,0.016,0.25,toon(190),-3.8,1.13,-6.6));
+  const lid=edges(box(0.36,0.24,0.012,toon(170),-3.8,1.25,-6.74));lid.rotation.x=-0.25;
+  const mic=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.35,6),toon(30));mic.position.set(-3.55,1.27,-6.45);mic.rotation.x=0.5;classScene.add(mic);
+  // front side table
+  edges(box(1.8,0.05,0.7,toon(150),4.0,0.76,-6.7));
+  for(const dx of [-0.8,0.8]) box(0.05,0.74,0.6,toon(70),4.0+dx,0.37,-6.7);
+  // side walls: acoustic panels, door, exit sign, wall lights
+  for(const s of [-1,1]){
+    for(let z=-7.6,i=0;z<7.6;z+=1.4,i++) edges(box(0.06,2.5,1.2,toon(i%2?178:160),s*6.96,3.35,z));
+    for(const z of [-5,-1,3,7]) box(0.08,0.12,0.5,basic(250),s*6.94,4.75,z);
+  }
+  edges(box(0.08,2.2,1.1,toon(70),6.95,1.1,-6.0));
+  const exitT=canvasTex(128,48,(x,w,h)=>{x.fillStyle='#f4f4f4';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('EXIT',w/2,35);});
+  const ex=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.2),new THREE.MeshBasicMaterial({map:exitT}));ex.rotation.y=-Math.PI/2;ex.position.set(6.93,2.45,-6.0);classScene.add(ex);
+  // back wall clock-less, plain panels
+  for(let x=-6,i=0;x<=6;x+=2,i++) edges(box(1.8,1.6,0.05,toon(i%2?172:186),x,3.4,zBack-0.04));
+  // ceiling lights
+  for(const x of [-4,0,4]) for(const z of [-6.5,-3.5,-0.5,2.5,5.5]) edges(box(1.3,0.04,0.6,basic(252),x,5.17,z));
+  // rows: long desks + modesty panels + folding seats
+  const seats=[],backs=[];
+  for(let i=0;i<ROW_N;i++){
+    const z=ROW_Z[i],fy=floorY(z);
+    for(const s of [-1,1]){
+      edges(box(4.2,0.05,0.46,toon(196),s*2.9,fy+0.74,z-0.4));
+      edges(box(4.2,0.7,0.04,toon(92),s*2.9,fy+0.37,z-0.62));
+    }
+    for(const sx of SEAT_X){seats.push(new V3(sx,fy+0.46,z+0.08));backs.push(new V3(sx,fy+0.8,z+0.3));}
+  }
+  instanced(new THREE.BoxGeometry(0.5,0.06,0.44),toon(70),seats,0.01);
+  instanced(new THREE.BoxGeometry(0.5,0.5,0.05),toon(60),backs,0.01);
+  // player's notebook
+  const pz=ROW_Z[PLAYER_ROW],pfy=floorY(pz);
+  const nb=edges(box(0.34,0.012,0.25,toon(245),PLAYER_X-0.05,pfy+0.772,pz-0.36));nb.rotation.y=0.12;
+  const nb2=edges(box(0.3,0.016,0.22,toon(60),PLAYER_X+0.28,pfy+0.774,pz-0.44));nb2.rotation.y=-0.2;
+  // lights (white only)
+  classScene.add(new THREE.HemisphereLight(0xffffff,0x777777,0.62));
+  const dl=new THREE.DirectionalLight(0xffffff,0.6);dl.position.set(-5,10,6);classScene.add(dl);
+  classScene.add(new THREE.AmbientLight(0xffffff,0.12));
+}
+function instanced(geo,mat,pos,ot){
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new V3(1,1,1);
+  const im=new THREE.InstancedMesh(geo,mat,pos.length);pos.forEach((p,i)=>{m.compose(p,q,one);im.setMatrixAt(i,m);});im.frustumCulled=false;classScene.add(im);
+  if(ot){geo.computeBoundingBox();const s=new V3();geo.boundingBox.getSize(s);const sc=new V3(1+2*ot/s.x,1+2*ot/s.y,1+2*ot/s.z);
+    const om=new THREE.InstancedMesh(geo,OUT_MAT,pos.length);pos.forEach((p,i)=>{m.compose(p,q,sc);om.setMatrixAt(i,m);});om.frustumCulled=false;classScene.add(om);}
+}
+function buildStudents(){
+  const shirts=[150,104,196,84,172,128,224,60];
+  const hairs=[22,34,46,28];
+  const skins=[196,206,186];
+  const bodyG=new THREE.CylinderGeometry(0.14,0.19,0.52,12),headG=new THREE.SphereGeometry(0.125,18,14),hairG=new THREE.SphereGeometry(0.136,18,12,0,Math.PI*2,0,Math.PI*0.62),armG=new THREE.BoxGeometry(0.44,0.09,0.26);
+  for(let i=0;i<ROW_N;i++) for(const sx of SEAT_X){
+    if(i===PLAYER_ROW&&sx===PLAYER_X) continue;
+    if(i===PLAYER_ROW-1&&sx===PLAYER_X) continue;     // keep the view ahead clear
+    if(Math.random()<0.35) continue;
+    const z=ROW_Z[i],fy=floorY(z);
+    const g=new THREE.Group();g.position.set(sx,fy,z);g.rotation.y=Math.PI;classScene.add(g);
+    const shirt=toon(pick(shirts));
+    const body=hull(new THREE.Mesh(bodyG,shirt),0.01);body.position.set(0,0.74,-0.08);g.add(body);
+    const arm=hull(new THREE.Mesh(armG,shirt),0.008);arm.position.set(0,0.82,0.2);g.add(arm);
+    const hg=new THREE.Group();hg.position.set(0,1.02,-0.05);g.add(hg);
+    const head=hull(new THREE.Mesh(headG,toon(pick(skins))),0.01);head.position.y=0.13;hg.add(head);
+    const hair=new THREE.Mesh(hairG,toon(pick(hairs)));hair.position.y=0.14;hair.rotation.x=-0.5;hg.add(hair);
+    students.push({g,hg,headPos:new V3(sx,fy+1.15,z+0.03),phase:rand(0,6.28),down:Math.random()<0.4?rand(0.2,0.55):0,duck:0,duckT:0,yawAmp:rand(0.05,0.2)});
+  }
+}
+function updateStudents(dt){
+  for(const s of students){
+    s.phase+=dt*0.6;s.duckT-=dt;const tgt=s.duckT>0?0.65:s.down;
+    s.duck+=(tgt-s.duck)*Math.min(1,dt*4);
+    s.hg.rotation.set(s.duck*0.7+Math.sin(s.phase*0.7)*0.04,Math.sin(s.phase)*s.yawAmp,0);
+  }
+}
+
+/* =========================================================================
+   PROFESSOR (simplified greyscale toon character)
+   ========================================================================= */
+function buildProfMesh(){
+  const M={jacket:toon(58),pants:toon(40),shirt:toon(240,{side:THREE.DoubleSide}),tie:toon(90),skin:toon(200),hair:toon(232),shoe:toon(24),dark:basic(14),white:basic(255),mouth:basic(40)};
+  const root=new THREE.Group();
+  const hips=new THREE.Group();hips.position.y=0.9;root.add(hips);
+  const pel=hull(new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.19,0.16,14),M.pants),0.012);pel.scale.z=0.7;hips.add(pel);
+  const legs=[];
+  for(const s of [1,-1]){const leg=new THREE.Group();leg.position.set(0.1*s,-0.02,0);hips.add(leg);
+    const th=hull(new THREE.Mesh(new THREE.CylinderGeometry(0.078,0.066,0.84,10),M.pants),0.012);th.position.y=-0.42;leg.add(th);
+    const sh=hull(new THREE.Mesh(new THREE.BoxGeometry(0.12,0.07,0.27),M.shoe),0.01);sh.position.set(0,-0.85,0.05);leg.add(sh);legs.push(leg);}
+  const torso=new THREE.Group();torso.position.y=0.04;hips.add(torso);
+  const jk=hull(new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.215,0.68,16),M.jacket),0.014);jk.scale.z=0.66;jk.position.y=0.34;torso.add(jk);
+  const shp=new THREE.Shape();shp.moveTo(-0.085,0);shp.lineTo(0.085,0);shp.lineTo(0,-0.34);shp.lineTo(-0.085,0);
+  const shirt=new THREE.Mesh(new THREE.ShapeGeometry(shp),M.shirt);shirt.position.set(0,0.68,0.171);shirt.rotation.x=-0.07;torso.add(shirt);
+  const tie=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.27,0.02),M.tie);tie.position.set(0,0.5,0.168);tie.rotation.x=-0.07;torso.add(tie);
+  const arms=[],elbows=[];
+  for(const s of [1,-1]){const sh=new THREE.Group();sh.position.set(0.3*s,0.62,0);torso.add(sh);
+    const ua=hull(new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.062,0.34,10),M.jacket),0.012);ua.position.y=-0.17;sh.add(ua);
+    const el=new THREE.Group();el.position.y=-0.34;sh.add(el);
+    const fa=hull(new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.052,0.3,10),M.jacket),0.012);fa.position.y=-0.15;el.add(fa);
+    const hd=hull(new THREE.Mesh(new THREE.SphereGeometry(0.062,12,10),M.skin),0.01);hd.position.y=-0.33;el.add(hd);
+    arms.push(sh);elbows.push(el);}
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.08,0.12,10),M.skin);neck.position.y=0.72;torso.add(neck);
+  const headPivot=new THREE.Group();headPivot.position.y=0.74;torso.add(headPivot);
+  const F=new THREE.Group();F.position.y=0.26;headPivot.add(F);
+  const head=hull(new THREE.Mesh(new THREE.SphereGeometry(0.27,28,22),M.skin),0.014);head.scale.set(1,1.04,0.98);F.add(head);
+  const hairBand=new THREE.Mesh(new THREE.SphereGeometry(0.283,28,16,Math.PI/2+0.95,Math.PI*2-1.9,Math.PI*0.34,Math.PI*0.36),M.hair);F.add(hairBand);
+  for(const s of [1,-1]){const p=hull(new THREE.Mesh(new THREE.SphereGeometry(0.1,14,10),M.hair),0.01);p.scale.set(0.62,0.85,1.05);p.position.set(0.238*s,0.0,-0.06);F.add(p);
+    const ear=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8),M.skin);ear.scale.set(0.45,1,0.8);ear.position.set(0.268*s,0.0,0.02);F.add(ear);}
+  const eyes=[],brows=[];
+  for(const s of [1,-1]){
+    const ew=new THREE.Mesh(new THREE.SphereGeometry(0.048,14,10),M.white);ew.position.set(0.095*s,0.035,0.228);F.add(ew);eyes.push(ew);
+    const pu=new THREE.Mesh(new THREE.SphereGeometry(0.026,10,8),M.dark);pu.position.set(0.095*s,0.035,0.272);F.add(pu);
+    const gl=new THREE.Mesh(new THREE.TorusGeometry(0.072,0.013,6,20),M.dark);gl.position.set(0.095*s,0.035,0.287);F.add(gl);
+    const tp=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.012,0.28),M.dark);tp.position.set(0.215*s,0.035,0.15);tp.rotation.y=-0.34*s;F.add(tp);
+    const br=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.028,0.03),M.dark);br.position.set(0.1*s,0.135,0.258);br.rotation.z=-0.1*s;F.add(br);brows.push(br);
+  }
+  const bridge=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.012,0.012),M.dark);bridge.position.set(0,0.045,0.292);F.add(bridge);
+  const nose=hull(new THREE.Mesh(new THREE.SphereGeometry(0.052,12,10),M.skin),0.006);nose.scale.set(0.8,1,1.25);nose.position.set(0,-0.035,0.272);F.add(nose);
+  const mus=hull(new THREE.Mesh(new THREE.SphereGeometry(0.085,14,8),M.hair),0.005);mus.scale.set(1.35,0.42,0.55);mus.position.set(0,-0.105,0.245);F.add(mus);
+  const mouth=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,8),M.mouth);mouth.scale.set(1.3,0.15,0.4);mouth.position.set(0,-0.165,0.247);F.add(mouth);
+  return {root,hips,legs,torso,arms,elbows,headPivot,F,eyes,brows,mouth};
+}
+
+class Prof{
+  constructor(){
+    this.P=buildProfMesh();classScene.add(this.P.root);
+    this.shadow=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18,depthWrite:false}));
+    this.shadow.rotation.x=-Math.PI/2;classScene.add(this.shadow);
+    this.lookPoint=new V3();this.ang={};this.reset();
+  }
+  reset(){
+    this.pos=new V3(0.6,0,-7.0);this.y=0;this.bodyYaw=Math.PI;this.headYaw=Math.PI;this.headPitch=0.15;this.tYaw=Math.PI;this.tPitch=0.15;
+    this.lookMode='yaw';this.bodyTarget=Math.PI;this.path=[];this.speed=1.1;this.speedMul=1;this.forceMul=0;this.burstT=0;this.turnSpeed=3;this.turnBoost=1;
+    this.walking=false;this.pointing=false;this.talking=false;this.speakT=0;this.frozen=false;this.animT=0;this.walkPhase=0;this.brow=0;
+    this.pauseT=0;this.glanceT=0;this.returning=false;this.ang={};
+  }
+  glance(dur){this.glanceT=dur;}       // sudden head-snap toward the player, then back to what he was doing
+  goTo(p){this.path=route(this.pos,p);this.bodyTarget=null;}
+  get moving(){return this.path.length>0;}
+  setLookPoint(p){this.lookMode='point';this.lookPoint.copy(p);}
+  setLookYaw(y,p){this.lookMode='yaw';this.tYaw=y;this.tPitch=p;}
+  lookAhead(){this.lookMode='ahead';}
+  faceBody(y){this.bodyTarget=y;}
+  headCenter(out){return out.set(this.pos.x,this.y+1.94,this.pos.z);}
+  headForward(out){const cp=Math.cos(this.headPitch);return out.set(Math.sin(this.headYaw)*cp,Math.sin(this.headPitch),Math.cos(this.headYaw)*cp);}
+  facingDot(target){const h=this.headCenter(_v1);const f=this.headForward(_v2);_v3.subVectors(target,h).normalize();return f.dot(_v3);}
+  update(dt){
+    const P=this.P;this.animT+=dt;if(this.speakT>0)this.speakT-=dt;
+    let walking=false,moveYaw=this.bodyYaw;
+    if(this.pauseT>0)this.pauseT-=dt;
+    if(this.glanceT>0)this.glanceT-=dt;
+    if(!this.frozen&&this.path.length&&this.pauseT<=0){
+      // irregular pace: mostly slow, sometimes brisk — never a constant fast sweep
+      this.burstT-=dt;
+      if(this.burstT<=0){const r=Math.random();this.speedMul=r<0.4?0.5:(r<0.88?1.0:1.35);this.burstT=rand(0.5,1.4);}
+      const mul=this.returning?CONFIG.RETURN_SPEED_MUL:(this.forceMul||this.speedMul);
+      const tg=this.path[0];const dx=tg.x-this.pos.x,dz=tg.z-this.pos.z;const d=Math.hypot(dx,dz);const st=this.speed*mul*dt;
+      if(d<=st){this.pos.x=tg.x;this.pos.z=tg.z;this.path.shift();}else{this.pos.x+=dx/d*st;this.pos.z+=dz/d*st;}
+      if(d>0.01){moveYaw=Math.atan2(dx,dz);walking=true;}
+      this.curMul=mul;
+    }
+    this.walking=walking;
+    this.y+=(floorY(this.pos.z)-this.y)*Math.min(1,dt*10);
+    let tYaw=this.tYaw,tPitch=this.tPitch;
+    const glancing=this.glanceT>0&&!this.frozen;
+    const lp=glancing?PLAYER_HEAD:this.lookPoint;
+    if(this.lookMode==='point'||glancing){const dx=lp.x-this.pos.x,dy=lp.y-(this.y+1.94),dz=lp.z-this.pos.z;tYaw=Math.atan2(dx,dz);tPitch=Math.atan2(dy,Math.hypot(dx,dz));}
+    else if(this.lookMode==='ahead'){tYaw=walking?moveYaw:this.bodyYaw;tPitch=-0.1;}
+    if(walking)this.bodyYaw=approachAng(this.bodyYaw,moveYaw,9,dt);
+    else if(this.bodyTarget!==null&&!this.frozen&&!glancing)this.bodyYaw=approachAng(this.bodyYaw,this.bodyTarget,4,dt);
+    else{const r=wrap(tYaw-this.bodyYaw);if(Math.abs(r)>0.9)this.bodyYaw=approachAng(this.bodyYaw,tYaw-Math.sign(r)*0.85,3.5,dt);}
+    const ts=this.turnSpeed*(glancing?Math.max(this.turnBoost,CONFIG.SNAP_BOOST):this.turnBoost);
+    this.headYaw=approachAng(this.headYaw,tYaw,ts,dt);
+    this.headPitch=approachLin(this.headPitch,tPitch,ts*0.6,dt);
+    let rel=clamp(wrap(this.headYaw-this.bodyYaw),-1.3,1.3);this.headYaw=this.bodyYaw+rel;
+    P.root.position.set(this.pos.x,this.y,this.pos.z);P.root.rotation.y=this.bodyYaw;
+    P.torso.rotation.y=rel*0.22;P.headPivot.rotation.set(-this.headPitch,rel*0.78,0,'YXZ');
+    const t=this.animT,talking=this.speakT>0||this.talking;
+    if(!this.frozen){
+      const tg={l0:0,l1:0,a0x:0.12,a1x:0.12,a0z:0.06,a1z:-0.06,e0:-0.2,e1:-0.2,bob:0};
+      if(walking){const m=this.curMul||1;this.walkPhase+=dt*this.speed*m*6.2;const s=Math.sin(this.walkPhase);const a=Math.min(0.75,0.4+0.15*m);tg.l0=s*a;tg.l1=-s*a;tg.a0x=-s*a*0.75;tg.a1x=s*a*0.75;tg.e0=-0.3;tg.e1=-0.3;tg.bob=Math.abs(Math.cos(this.walkPhase))*0.03;}
+      else if(this.pointing){tg.a1x=-1.75+Math.sin(t*2.1)*0.12;tg.a1z=-0.55+Math.cos(t*1.7)*0.08;tg.e1=-0.15;tg.a0x=0.05;tg.e0=-0.5;}
+      else if(talking){tg.a0x=-0.55+Math.sin(t*2.3)*0.22;tg.e0=-1.15+Math.sin(t*3.4)*0.28;tg.a0z=0.15;tg.a1x=0.1;tg.e1=-0.25;}
+      const k=1-Math.exp(-14*dt),A=this.ang;
+      for(const key in tg){if(A[key]===undefined)A[key]=tg[key];A[key]+=(tg[key]-A[key])*k;}
+      P.legs[0].rotation.x=A.l0;P.legs[1].rotation.x=A.l1;P.arms[0].rotation.set(A.a0x,0,A.a0z);P.arms[1].rotation.set(A.a1x,0,A.a1z);
+      P.elbows[0].rotation.x=A.e0;P.elbows[1].rotation.x=A.e1;P.hips.position.y=0.9+A.bob;
+    }
+    P.mouth.scale.y=talking?0.18+0.75*Math.abs(Math.sin(t*13+Math.sin(t*4.7)*2)):0.15;
+    P.brows.forEach((b,i)=>{const s=i===0?1:-1;b.position.y=0.135+0.04*this.brow;b.rotation.z=(-0.1+0.32*this.brow)*s;});
+    this.shadow.position.set(this.pos.x,this.y+0.006,this.pos.z);
+  }
+}
+
+/* ------------------------------ walking routes (aisle graph) ------------------------------ */
+const AISLE_X=[-6,0,6];
+const NODES={FL:new V3(-6,0,-4.6),FC:new V3(0,0,-4.6),FR:new V3(6,0,-4.6),BL:new V3(-6,0,6.6),BC:new V3(0,0,6.6),BR:new V3(6,0,6.6)};
+const NN=Object.keys(NODES);const DM={},NX={};
+(function(){const E=[['FL','FC'],['FC','FR'],['BL','BC'],['BC','BR'],['FL','BL'],['FC','BC'],['FR','BR']];
+  for(const a of NN){DM[a]={};NX[a]={};for(const b of NN){DM[a][b]=a===b?0:1e9;NX[a][b]=b;}}
+  for(const [a,b] of E){const d=NODES[a].distanceTo(NODES[b]);DM[a][b]=DM[b][a]=d;}
+  for(const k of NN)for(const i of NN)for(const j of NN)if(DM[i][k]+DM[k][j]<DM[i][j]){DM[i][j]=DM[i][k]+DM[k][j];NX[i][j]=NX[i][k];}})();
+function zoneOf(p){if(p.z<=-4.4)return{t:'F'};if(p.z>=6.0)return{t:'B'};const X=AISLE_X.reduce((a,b)=>Math.abs(p.x-b)<Math.abs(p.x-a)?b:a);return{t:'A',x:X};}
+function attach(p){const z=zoneOf(p);if(z.t==='F')return['FL','FC','FR'];if(z.t==='B')return['BL','BC','BR'];const k=z.x<-1?'L':(z.x>1?'R':'C');return['F'+k,'B'+k];}
+function sameZone(a,b){const za=zoneOf(a),zb=zoneOf(b);if(za.t!==zb.t)return false;return za.t!=='A'||za.x===zb.x;}
+function route(a,b){
+  b=b.clone();b.y=0;if(sameZone(a,b))return[b];
+  let best=null,bl=1e9;
+  for(const na of attach(a))for(const nb of attach(b)){const l=a.distanceTo(NODES[na])+DM[na][nb]+NODES[nb].distanceTo(b);if(l<bl){bl=l;best=[na,nb];}}
+  const seq=[best[0]];let c=best[0];while(c!==best[1]){c=NX[c][best[1]];seq.push(c);}
+  const out=[];let prev=a;for(const n of seq){const p=NODES[n].clone();if(p.distanceTo(prev)>0.05){out.push(p);prev=p;}}
+  if(b.distanceTo(prev)>0.05)out.push(b);return out;
+}
+
+/* =========================================================================
+   EYES : 2D ink sketch outline + rendered 3D eyeball reflecting the hall
+   ========================================================================= */
+const EYE={Bu:CONFIG.EYE_BU,Bl:CONFIG.EYE_BL,ri:CONFIG.IRIS_R,Re:CONFIG.EYEBALL_R};
+EYE.sinA=EYE.ri/EYE.Re;EYE.cosA=Math.sqrt(1-EYE.sinA*EYE.sinA);
+const lidUp=(x,s)=>EYE.Bu*Math.pow(Math.max(1-x*x,0),0.6)*(1+0.12*s*x);
+const lidLo=(x,s)=>-EYE.Bl*Math.pow(Math.max(1-x*x,0),0.75)*(1-0.10*s*x);
+const insideEye=(x,y,s)=>Math.abs(x)<1&&y<lidUp(x,s)&&y>lidLo(x,s);
+function rotRows(yaw,pitch){const c=Math.cos(yaw),s=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);return[c,-s*sp,s*cp,0,cp,sp,-s,-c*sp,c*cp];}
+const IRIS_SAMPLES=[];
+for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const px=i/4.3,py=j/4.3;if(px*px+py*py<=1){const sx=px*EYE.sinA,sy=py*EYE.sinA;IRIS_SAMPLES.push([sx,sy,Math.sqrt(1-sx*sx-sy*sy)]);}}
+function insideFracRaw(yaw,pitch){
+  const R=rotRows(yaw,pitch);let mn=1;
+  for(const side of [1,-1]){let n=0;for(const p of IRIS_SAMPLES){const nx=R[0]*p[0]+R[1]*p[1]+R[2]*p[2],ny=R[3]*p[0]+R[4]*p[1]+R[5]*p[2],nz=R[6]*p[0]+R[7]*p[1]+R[8]*p[2];if(nz>0&&insideEye(nx*EYE.Re,ny*EYE.Re,side))n++;}mn=Math.min(mn,n/IRIS_SAMPLES.length);}
+  return mn;
+}
+function searchMax(fn){let lo=0,hi=1.2;if(fn(hi)>=CONFIG.MIN_INSIDE)return hi;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(fn(m)>=CONFIG.MIN_INSIDE)lo=m;else hi=m;}return lo*0.995;}
+EYE.YMAX=searchMax(a=>Math.min(insideFracRaw(a,0),insideFracRaw(-a,0)));
+EYE.PUP=searchMax(a=>insideFracRaw(0,a));
+EYE.PDN=searchMax(a=>insideFracRaw(0,-a));
+const uvToEye=(u,v)=>[u*EYE.YMAX,v>=0?v*EYE.PUP:v*EYE.PDN];
+function validUV(u,v){
+  const n=Math.pow(Math.pow(Math.abs(u),2.5)+Math.pow(Math.abs(v),2.5),1/2.5);
+  if(n>G.k+1e-6)return false;
+  const e=uvToEye(u,v);return insideFracRaw(e[0],e[1])>=CONFIG.MIN_INSIDE-0.002;
+}
+function moveUV(nu,nv){
+  if(validUV(nu,nv)){G.u=nu;G.v=nv;return;}
+  if(validUV(nu,G.v)){G.u=nu;G.vv*=0.6;return;}
+  if(validUV(G.u,nv)){G.v=nv;G.vu*=0.6;return;}
+  let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;if(validUV(lerp(G.u,nu,m),lerp(G.v,nv,m)))lo=m;else hi=m;}
+  G.u=lerp(G.u,nu,lo);G.v=lerp(G.v,nv,lo);
+}
+function enforceRange(){for(let i=0;i<40&&!validUV(G.u,G.v);i++){G.u*=0.96;G.v*=0.96;}}
+const FA=0.38,FB=0.62;   // fisheye: theta = max * (FA r + FB r^3) — magnified centre, squeezed rim
+const fishTheta=(r,m)=>m*(FA*r+FB*r*r*r);
+function fishInv(th,m){if(th>=m)return 1;let lo=0,hi=1;for(let i=0;i<24;i++){const md=(lo+hi)/2;if(fishTheta(md,m)<th)lo=md;else hi=md;}return(lo+hi)/2;}
+
+const EYE_VS=`
+uniform vec2 uCenter; uniform float uUnit; varying vec2 vPos;
+void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vPos=(wp.xy-uCenter)/uUnit; gl_Position=projectionMatrix*viewMatrix*wp; }`;
+const EYE_FS=`
+uniform sampler2D uRefl; uniform mat3 uRot; uniform mat3 uRotInv;
+uniform float uRe,uSinA,uCosA,uSide,uBlink,uMaxTh,uTanHalf,uPupil,uFocus,uBu,uBl,uAA,uAAc,uReflAmt,uTexel;
+varying vec2 vPos;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
+float upperLid(float x){return uBu*pow(max(1.0-x*x,0.0),0.6)*(1.0+0.12*uSide*x);}
+float lowerLid(float x){return -uBl*pow(max(1.0-x*x,0.0),0.75)*(1.0-0.10*uSide*x);}
+float L(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}
+float reflLum(vec2 uv){
+  vec2 o=vec2(uTexel*0.9);
+  float c=L(texture2D(uRefl,uv).rgb)*0.44;
+  c+=L(texture2D(uRefl,uv+vec2(o.x,o.y)).rgb)*0.14; c+=L(texture2D(uRefl,uv+vec2(-o.x,o.y)).rgb)*0.14;
+  c+=L(texture2D(uRefl,uv+vec2(o.x,-o.y)).rgb)*0.14; c+=L(texture2D(uRefl,uv+vec2(-o.x,-o.y)).rgb)*0.14;
+  return c;
+}
+float softBox(vec2 d,vec2 hs,float e){vec2 q=abs(d)/hs;return 1.0-smoothstep(1.0-e,1.0,max(q.x,q.y));}
+void main(){
+  float x=vPos.x, y=vPos.y;
+  if(abs(x)>=0.999) discard;
+  float up=upperLid(x), lo=lowerLid(x);
+  up=mix(up,lo+0.004,uBlink);
+  float mask=smoothstep(-uAA,uAA,up-y)*smoothstep(-uAA,uAA,y-lo);
+  if(mask<0.002) discard;
+  float dUp=up-y;
+  float col=1.0;                                   /* sclera: plain white paper */
+  float rr=x*x+y*y, R2=uRe*uRe;
+  if(rr<R2){
+    vec3 n=vec3(x,y,sqrt(R2-rr))/uRe;
+    vec3 nl=uRotInv*n;
+    float ia=smoothstep(uCosA-uAAc,uCosA+uAAc,nl.z);
+    if(ia>0.0){
+      vec2 p=nl.xy/uSinA; float r=length(p); vec2 dir=p/max(r,1e-4);
+      /* iris lies behind the cornea: view-dependent parallax gives depth */
+      vec3 vl=uRotInv*vec3(0.0,0.0,1.0);
+      vec2 pi=p-vl.xy/max(vl.z,0.3)*0.16*(1.0-0.5*r*r);
+      float ri=length(pi); vec2 di=pi/max(ri,1e-4);
+      /* iris: radial fibres, crypts, collarette, dark limbal ring */
+      float fib=vnoise(di*24.0+vec2(ri*1.4))*0.5+vnoise(di*61.0-vec2(ri*3.1))*0.32+vnoise(pi*11.0)*0.18;
+      float crypt=smoothstep(0.62,0.78,vnoise(pi*6.5+3.7))*smoothstep(0.38,0.5,ri)*(1.0-smoothstep(0.72,0.82,ri));
+      float collar=1.0-smoothstep(0.0,0.05,abs(ri-0.47-0.05*(vnoise(di*7.0)-0.5)));
+      float iv=mix(0.07,0.42,fib);
+      iv*=mix(1.0,0.45,crypt);
+      iv+=0.12*collar;
+      iv*=mix(1.0,0.10,smoothstep(0.78,0.99,ri));
+      float pr=uPupil*(1.0+0.03*(vnoise(di*10.0)-0.5));
+      iv*=mix(1.0,0.55,1.0-smoothstep(pr,pr+0.09,ri));
+      float pu=1.0-smoothstep(pr-0.01,pr+0.01,ri);
+      float base=mix(iv,0.0,pu);
+      vec3 nc=uRot*normalize(vec3(p*0.62,1.0));    /* bulged cornea normal */
+      base*=0.78+0.32*clamp(dot(nc,normalize(vec3(-0.4,0.55,0.73))),0.0,1.0);
+      base*=mix(0.3,1.0,smoothstep(0.0,0.16,dUp)); /* upper lid shadow on the eyeball */
+      /* cornea reflection of the hall (fisheye through the curved surface) */
+      float th=uMaxTh*(0.38*r+0.62*r*r*r);
+      vec3 dc=vec3(dir*sin(th),-cos(th));
+      vec2 uv=0.5+0.5*(dc.xy/(-dc.z))/uTanHalf;
+      float rl=reflLum(uv);
+      rl=smoothstep(0.04,0.97,rl);
+      float fres=0.5+0.5*pow(1.0-clamp(nc.z,0.0,1.0),2.2);
+      float vig=1.0-0.42*r*r;
+      float spot=mix(1.0,0.3+0.95*(1.0-smoothstep(0.6,0.99,r)),uFocus);
+      float rf=rl*vig*spot*uReflAmt*fres;
+      float c=base+rf*(1.0-base);                  /* mirror film over the dark iris */
+      c*=mix(1.0,0.32+0.8*rl,0.42);                /* multiply: darks sink like shadows */
+      c*=mix(0.45,1.0,smoothstep(0.0,0.12,dUp));
+      /* studio-like environment cues: bright lower crescent */
+      c+=0.26*smoothstep(0.5,1.0,r)*smoothstep(-0.05,-0.55,nc.y)*(1.0-uFocus*0.7);
+      /* specular: two window reflections + pin point (chrome-ball style) */
+      vec3 Rv=reflect(vec3(0.0,0.0,-1.0),nc);
+      vec2 d1=Rv.xy-vec2(-0.36,0.46);
+      float w1=softBox(d1,vec2(0.2,0.24),0.22);
+      float bars=max(1.0-smoothstep(0.04,0.09,abs(d1.x)/0.2),1.0-smoothstep(0.03,0.07,abs(d1.y+0.03)/0.24));
+      w1*=(1.0-0.85*bars)*(0.7+0.3*smoothstep(-0.24,0.24,d1.y));
+      float w2=softBox(Rv.xy-vec2(0.52,0.30),vec2(0.07,0.13),0.35)*0.75;
+      float pin=1.0-smoothstep(0.02,0.045,length(Rv.xy-vec2(0.28,-0.38)));
+      float spec=(w1*0.95+w2+pin*0.9)*smoothstep(0.0,0.08,dUp);
+      c+=spec;
+      c*=mix(1.0,0.45,smoothstep(0.92,1.0,r));     /* dark limbus edge defines the sphere */
+      col=mix(col,clamp(c,0.0,1.0),ia);
+    }
+  }
+  gl_FragColor=vec4(vec3(col),mask);
+}`;
+const eyeMeshes=[1,-1].map(side=>{
+  const mat=new THREE.ShaderMaterial({vertexShader:EYE_VS,fragmentShader:EYE_FS,transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{uRefl:{value:rt.texture},uRot:{value:new THREE.Matrix3()},uRotInv:{value:new THREE.Matrix3()},uCenter:{value:new THREE.Vector2()},uUnit:{value:100},
+      uRe:{value:EYE.Re},uSinA:{value:EYE.sinA},uCosA:{value:EYE.cosA},uSide:{value:side},uBlink:{value:0},uMaxTh:{value:CONFIG.FISHEYE_MAX_DEG*DEG},
+      uTanHalf:{value:Math.tan(CONFIG.RT_FOV*DEG/2)},uPupil:{value:0.3},uFocus:{value:0},uBu:{value:EYE.Bu},uBl:{value:EYE.Bl},uAA:{value:0.01},uAAc:{value:0.002},
+      uReflAmt:{value:CONFIG.REFL_AMOUNT},uTexel:{value:1/CONFIG.RT_SIZE}}});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);m.frustumCulled=false;eyeScene.add(m);return m;
+});
+
+/* ------------------------------ layout ------------------------------ */
+const L={W:1,H:1,dpr:1,U:100,D:100,baseCy:0,touch:false,portrait:false,eyes:[{cx:0,cy:0,side:1},{cx:0,cy:0,side:-1}]};
+L.touch=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||('ontouchstart' in window);
+let stoneDirty=true;
+function layout(){
+  L.W=window.innerWidth;L.H=window.innerHeight;L.dpr=Math.min(window.devicePixelRatio||1,2);L.portrait=L.H>L.W*1.05;
+  if(L.portrait){L.U=Math.min(L.W*0.29,L.H*0.22);L.baseCy=L.H*0.38;L.D=L.U*1.14;}
+  else{L.U=Math.min(L.W*0.2,L.H*(L.touch?0.3:0.34));L.baseCy=L.H*(L.touch?0.42:0.46);L.D=L.U*1.2;}
+  for(const c of [dom.bg,dom.fg,dom.fxm,dom.fx]){c.width=Math.round(L.W*L.dpr);c.height=Math.round(L.H*L.dpr);}
+  renderer.setPixelRatio(L.dpr);renderer.setSize(L.W,L.H);
+  introCam.aspect=L.W/L.H;introCam.updateProjectionMatrix();
+  orthoCam.left=0;orthoCam.right=L.W;orthoCam.top=L.H;orthoCam.bottom=0;orthoCam.updateProjectionMatrix();
+  const js=L.portrait?128:112;dom.joy.style.width=dom.joy.style.height=js+'px';
+  if(L.portrait){dom.joy.style.left=(L.W/2-js/2)+'px';dom.joy.style.bottom='calc(30px + env(safe-area-inset-bottom))';}
+  else{dom.joy.style.left='calc(26px + env(safe-area-inset-left))';dom.joy.style.bottom='calc(22px + env(safe-area-inset-bottom))';}
+  dom.hint.textContent=L.touch?'조이스틱으로 시선 피하기':'방향키로 시선 피하기';
+  setBottomUI();
+  stoneDirty=true;drawBG();
+}
+function setBottomUI(){
+  const playing=G.state!=='intro';
+  if(!playing){dom.sub.style.bottom='8vh';return;}
+  if(L.touch&&L.portrait){dom.hint.style.bottom=(30+128+14)+'px';dom.sub.style.bottom=(30+128+46)+'px';}
+  else if(L.touch){dom.hint.style.bottom='16px';dom.sub.style.bottom='48px';}
+  else{dom.hint.style.bottom='3vh';dom.sub.style.bottom='calc(3vh + 34px)';}
+}
+
+/* ------------------------------ 2D ink-sketch eye outline ------------------------------ */
+function seeded(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
+let STROKES=null;
+function genStrokes(){
+  const R=seeded(20241205);const rr=(a,b)=>a+R()*(b-a);
+  return [1,-1].map(()=>{
+    const st={lines:[],spikes:[],wings:[]};
+    // upper lid: dense bundle of overlapping pen lines (u = -1 outer corner, +1 inner corner)
+    for(let i=0;i<13;i++) st.lines.push({k:'up',u0:rr(-1.07,-0.82),u1:rr(0.7,0.97),off:(i<4?rr(-0.01,0.012):rr(0.0,0.06)),a1:rr(0.004,0.016),f1:rr(2,5),p1:rr(0,6.3),a2:rr(0.002,0.007),f2:rr(9,17),p2:rr(0,6.3),w:rr(0.007,0.02),al:rr(0.7,1)});
+    // lower lid: thinner, broken, shorter
+    for(let i=0;i<6;i++) st.lines.push({k:'lo',u0:rr(-0.93,-0.78),u1:rr(0.25,0.62),off:rr(-0.022,0.01),a1:rr(0.003,0.012),f1:rr(2,6),p1:rr(0,6.3),a2:rr(0.002,0.005),f2:rr(10,18),p2:rr(0,6.3),w:rr(0.004,0.012),al:rr(0.6,0.95)});
+    // crease above the lid on the inner side
+    for(let i=0;i<3;i++) st.lines.push({k:'cr',u0:rr(-0.35,-0.15),u1:rr(0.62,0.82),off:rr(0.1,0.15),a1:rr(0.004,0.012),f1:rr(2,5),p1:rr(0,6.3),a2:0.002,f2:12,p2:rr(0,6.3),w:rr(0.003,0.007),al:rr(0.55,0.85)});
+    // outer-corner flick: several strokes converging to a sharp point
+    for(let i=0;i<6;i++) st.wings.push({u:rr(-0.95,-0.6),off:rr(0.0,0.05),tx:rr(-1.22,-1.15),ty:rr(0.12,0.2),bend:rr(-0.04,0.03),w:rr(0.008,0.02)});
+    // spikes along the top of the upper lid
+    for(let i=0;i<7;i++){const u=rr(-0.88,0.55);st.spikes.push({k:'up',u,len:rr(0.05,0.11)*(u<-0.3?1.2:0.8),ang:rr(0.15,0.55)+(u<0?0.25:-0.05),w:rr(0.018,0.03)});}
+    // small spikes under the lower lid
+    for(let i=0;i<5;i++) st.spikes.push({k:'lo',u:rr(-0.7,0.32),len:rr(0.03,0.065),ang:rr(-0.25,0.3),w:rr(0.012,0.02)});
+    return st;
+  });
+}
+function upB(x,s){return lerp(lidUp(x,s),lidLo(x,s)+0.004,G.blink);}
+function taper(c,pts,w){
+  const n=pts.length;if(n<2)return;const Lp=[],Rp=[];
+  for(let i=0;i<n;i++){
+    const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const m=Math.hypot(tx,ty)||1;tx/=m;ty/=m;
+    const t=i/(n-1);const ww=w*Math.pow(Math.sin(Math.PI*clamp(t*0.94+0.03,0,1)),0.55)*(1+0.25*Math.sin(t*9+w*30));
+    Lp.push([pts[i][0]-ty*ww,pts[i][1]+tx*ww]);Rp.push([pts[i][0]+ty*ww,pts[i][1]-tx*ww]);
+  }
+  c.beginPath();c.moveTo(Lp[0][0],Lp[0][1]);for(let i=1;i<n;i++)c.lineTo(Lp[i][0],Lp[i][1]);for(let i=n-1;i>=0;i--)c.lineTo(Rp[i][0],Rp[i][1]);c.closePath();c.fill();
+}
+function drawSketchEye(c,e,st){
+  const s=e.side,U=L.U;const X=u=>u*s;const S=(x,y)=>[e.cx+x*U,e.cy-y*U];
+  c.fillStyle='#000';
+  for(const l of st.lines){
+    const pts=[],N=40;
+    for(let i=0;i<=N;i++){const u=lerp(l.u0,l.u1,i/N),x=X(u);
+      let y=(l.k==='lo'?lidLo(x,s):upB(x,s))+l.off+l.a1*Math.sin(u*l.f1+l.p1)+l.a2*Math.sin(u*l.f2+l.p2);
+      if(l.k==='cr')y=upB(x,s)+l.off*(1-G.blink*0.6)+l.a1*Math.sin(u*l.f1+l.p1);
+      pts.push(S(x,y));}
+    c.globalAlpha=l.al;taper(c,pts,l.w*U*(l.k==='up'?1:1));
+  }
+  for(const w of st.wings){
+    const x0=X(w.u),y0=upB(x0,s)+w.off,x1=X(w.tx),y1=w.ty*(1-G.blink*0.5);const pts=[];
+    for(let i=0;i<=16;i++){const t=i/16;const bx=lerp(x0,x1,t),by=lerp(y0,y1,t)+Math.sin(t*Math.PI)*w.bend;pts.push(S(bx,by));}
+    c.globalAlpha=0.9;taper(c,pts,w.w*U);
+  }
+  c.globalAlpha=1;
+  for(const k of st.spikes){
+    const x=X(k.u);const by=k.k==='lo'?lidLo(x,s)-0.005:upB(x,s)+0.045;const b=S(x,by);
+    const dirx=-s*Math.sin(k.ang),diry=k.k==='lo'?-Math.cos(k.ang):Math.cos(k.ang);
+    const tip=[b[0]+dirx*k.len*U,b[1]-diry*k.len*U];const nx=-(tip[1]-b[1]),ny=tip[0]-b[0];const m=Math.hypot(nx,ny)||1;const hw=k.w*U*0.5;
+    c.beginPath();c.moveTo(b[0]+nx/m*hw,b[1]+ny/m*hw);c.quadraticCurveTo((b[0]+tip[0])/2+nx/m*hw*0.2,(b[1]+tip[1])/2+ny/m*hw*0.2,tip[0],tip[1]);c.lineTo(b[0]-nx/m*hw,b[1]-ny/m*hw);c.closePath();c.fill();
+  }
+}
+function drawBG(){const c=ctxBg;c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,dom.bg.width,dom.bg.height);}
+function irisScreen(e){const R=G.rotRows;return[e.cx+EYE.Re*R[2]*L.U,e.cy-EYE.Re*R[5]*L.U];}
+function reflToScreen(world,e){
+  const v=_v5.copy(world).applyMatrix4(eyeCam.matrixWorldInverse);const len=v.length();
+  const th=Math.acos(clamp(-v.z/len,-1,1));if(th>G.maxTh)return null;
+  const r=fishInv(th,G.maxTh),ph=Math.atan2(v.y,v.x);
+  const nlx=r*Math.cos(ph)*EYE.sinA,nly=r*Math.sin(ph)*EYE.sinA,nlz=Math.sqrt(Math.max(0,1-nlx*nlx-nly*nly));
+  const R=G.rotRows;const nx=R[0]*nlx+R[1]*nly+R[2]*nlz,ny=R[3]*nlx+R[4]*nly+R[5]*nlz;
+  return{x:e.cx+nx*EYE.Re*L.U,y:e.cy-ny*EYE.Re*L.U};
+}
+/* catch moment: flat 2D eyes (white almond + black round pupil) laid on his real eyes */
+function drawProfEyeMarks(c){
+  const s=G.eyeGfx;if(s<=0)return;
+  const A=prof.P.eyes[0].getWorldPosition(new V3()),B=prof.P.eyes[1].getWorldPosition(new V3());
+  for(const e of L.eyes){
+    const a=reflToScreen(A,e),b=reflToScreen(B,e);if(!a||!b)continue;
+    const dist=Math.hypot(b.x-a.x,b.y-a.y);const w=dist*CONFIG.CATCH_EYE_SCALE*0.5*s,h=w*0.58;const ang=Math.atan2(b.y-a.y,b.x-a.x);
+    for(const pt of [a,b]){
+      c.save();c.translate(pt.x,pt.y);c.rotate(ang);
+      c.beginPath();c.moveTo(-w,0);c.quadraticCurveTo(0,-h*1.75,w,0);c.quadraticCurveTo(0,h*1.75,-w,0);c.closePath();c.fillStyle='#fff';c.fill();
+      c.beginPath();c.arc(0,0,h*0.62,0,Math.PI*2);c.fillStyle='#000';c.fill();
+      c.restore();
+    }
+  }
+}
+function drawFG(){
+  const c=ctxFg;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,dom.fg.width,dom.fg.height);c.setTransform(L.dpr,0,0,L.dpr,0,0);
+  if(!STROKES)STROKES=genStrokes();
+  L.eyes.forEach((e,i)=>drawSketchEye(c,e,STROKES[i]));
+  drawProfEyeMarks(c);
+  if(DEBUG&&G.state==='play'){
+    c.strokeStyle='rgba(0,0,0,.7)';c.setLineDash([4,4]);c.lineWidth=1.5;
+    for(const e of L.eyes){const p=irisScreen(e);c.beginPath();c.arc(p[0],p[1],zoneR()*EYE.ri*L.U,0,7);c.stroke();}
+    c.setLineDash([]);
+  }
+}
+
+/* ------------------------------ input ------------------------------ */
+const keys={};
+const joy={active:false,id:null,x:0,y:0};
+window.addEventListener('keydown',e=>{
+  SFX.init();
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  keys[e.key.length===1?e.key.toLowerCase():e.key]=true;
+  if((e.key==='Enter'||e.key===' ')&&!e.repeat){
+    if(G.state==='over'&&dom.over.classList.contains('show'))retry();else if(G.state==='intro')skipIntro();
+  }
+});
+window.addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false;});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+window.addEventListener('pointerdown',()=>SFX.init());
+function inputVec(){
+  let x=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),y=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);
+  if(joy.active){x+=joy.x;y+=joy.y;}const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}return{x,y};
+}
+function joyMove(e){
+  const r=dom.joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const mx=r.width*0.38;const m=Math.hypot(dx,dy);
+  if(m>mx){dx*=mx/m;dy*=mx/m;}dom.knob.style.transform=`translate(${dx}px,${dy}px)`;
+  let nx=dx/mx,ny=-dy/mx;const mm=Math.hypot(nx,ny);if(mm<0.14){nx=ny=0;}else{const k=(mm-0.14)/0.86/mm;nx*=k;ny*=k;}joy.x=nx;joy.y=ny;
+}
+dom.joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.id=e.pointerId;try{dom.joy.setPointerCapture(e.pointerId);}catch(_){}joyMove(e);});
+dom.joy.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.id)joyMove(e);});
+const joyEnd=e=>{if(e.pointerId===joy.id){joy.active=false;joy.x=joy.y=0;dom.knob.style.transform='';}};
+dom.joy.addEventListener('pointerup',joyEnd);dom.joy.addEventListener('pointercancel',joyEnd);
+window.addEventListener('touchstart',()=>{if(!L.touch){L.touch=true;layout();updateJoyVisibility();}},{passive:true});
+function updateJoyVisibility(){dom.joy.style.display=(L.touch&&G.state==='play')?'block':'none';}
+
+/* ------------------------------ subtitles ------------------------------ */
+const LINES={
+  lecture:['분명히 지난주에 배웠던 내용인데.','다들 기억나죠?'],
+  scan:['어디 보자...','다들 조용하네.'],
+  ask:['혹시 대답해 볼 사람?','이쪽은 아는 것 같은데?','다들 기억나죠?'],
+  player:['이쪽은 아는 것 같은데?','어디 보자...','혹시 대답해 볼 사람?'],
+  danger:['여기 눈 마주쳤는데?'],
+  idle:['다들 기억나죠?','어디 보자...','혹시 대답해 볼 사람?','다들 조용하네.','분명히 지난주에 배웠던 내용인데.','이쪽은 아는 것 같은데?']
+};
+const Subs={active:false,t:0,dur:0,lastAt:-99,recent:[],
+  show(text,dur){dom.subSpan.textContent=text;dom.sub.classList.add('on');this.active=true;this.t=0;this.dur=dur;this.lastAt=CLOCK;prof.speakT=dur*0.8;},
+  say(cat,prob,force){
+    if(Math.random()>(prob===undefined?1:prob))return false;
+    if(!force&&(this.active||CLOCK-this.lastAt<3.0))return false;
+    const pool=LINES[cat].filter(l=>!this.recent.includes(l));const line=pick(pool.length?pool:LINES[cat]);
+    this.recent.push(line);if(this.recent.length>3)this.recent.shift();this.show(line,1.9+line.length*0.05);return true;
+  },
+  update(dt){if(this.active){this.t+=dt;if(this.t>this.dur){dom.sub.classList.remove('on');this.active=false;this.lastAt=CLOCK;}}},
+  clear(){dom.sub.classList.remove('on');this.active=false;this.recent=[];this.lastAt=CLOCK;}
+};
+
+/* ------------------------------ audio (synthesized; starts on first input) ------------------------------ */
+const SFX={ctx:null,master:null,nb:null,
+  init(){
+    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
+    try{const AC=window.AudioContext||window.webkitAudioContext;this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=0.7;this.master.connect(this.ctx.destination);
+      const len=Math.floor(this.ctx.sampleRate*1.0);this.nb=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;}catch(e){this.ctx=null;}
+  },
+  thump(vol,f){const c=this.ctx;if(!c)return;f=f||58;const t=c.currentTime;const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+0.09);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+0.26);},
+  beat(vol){this.thump(vol);setTimeout(()=>this.thump(vol*0.65,52),170);},
+  noise(dur,vol,type,f0,f1,q){const c=this.ctx;if(!c)return;const t=c.currentTime;const s=c.createBufferSource();s.buffer=this.nb;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.Q.value=q||1;
+    fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(fl);fl.connect(g);g.connect(this.master);s.start(t,Math.random()*0.5);s.stop(t+dur+0.03);},
+  crack(){this.noise(0.05,0.9,'highpass',3000,6500,0.7);this.noise(0.24,0.55,'bandpass',2600,450,1.3);this.thump(0.35,72);},
+  sting(){const c=this.ctx;if(!c)return;const t=c.currentTime;[110,116.5,164.8,233.1].forEach(f=>{const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';
+      fl.frequency.setValueAtTime(2400,t);fl.frequency.exponentialRampToValueAtTime(260,t+1.4);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.085,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+1.7);
+      o.connect(fl);fl.connect(g);g.connect(this.master);o.start(t);o.stop(t+1.8);});this.thump(0.6,46);},
+  rumble(){this.noise(2.6,0.22,'lowpass',420,60,0.7);}
+};
+
+/* =========================================================================
+   PROFESSOR AI — slow and erratic, confined to the zone the player looks at
+   ========================================================================= */
+function* wait(sec){let t=0;while(t<sec){t+=(yield)||0;}}
+function* waitMove(limit){let t=0;while(prof.moving&&t<(limit||30)){t+=(yield)||0;}}
+const durMul=()=>1;                                       // fixed difficulty: no time-based scaling
+const yawTo=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
+const canTarget=()=>G.time>CONFIG.GRACE_TIME;
+const zoneR=()=>CONFIG.CENTER_ZONE_R;
+
+/* ---- movement zone that follows the player's gaze (with lag and inertia) ---- */
+const ZONE={yaw:0,vel:0,v:0,half:0.4,dmin:2.6,dmax:7};
+const CANDS=[];
+(function(){
+  const add=(x,z,kind)=>{const dx=x-PLAYER_HEAD.x,dz=z-PLAYER_HEAD.z;CANDS.push({p:new V3(x,0,z),kind,dist:Math.hypot(dx,dz)});};
+  for(let i=0;i<=20;i++){const x=-6+i*0.6;for(const z of [-7.1,-6.4,-5.7,-5.0,-4.6]){if(Math.abs(x+3.8)<0.8&&z<-6.0)continue;if(Math.abs(x-4)<1.2&&z<-6.1)continue;add(x,z,'front');}}
+  for(const x of AISLE_X)for(let i=0;i<=20;i++)add(x,-4.0+i*0.5,'aisle');
+  for(let i=0;i<=8;i++)add(-6+i*1.5,6.6,'back');
+})();
+const yawFromPlayer=p=>Math.atan2(p.x-PLAYER_HEAD.x,-(p.z-PLAYER_HEAD.z));
+function inZone(p,slackDeg,slackM){
+  const d=Math.hypot(p.x-PLAYER_HEAD.x,p.z-PLAYER_HEAD.z);
+  return Math.abs(wrap(yawFromPlayer(p)-ZONE.yaw))<=ZONE.half+(slackDeg||0)*DEG&&d>=ZONE.dmin-(slackM||0)&&d<=ZONE.dmax+(slackM||0);
+}
+function updateZoneShape(){
+  ZONE.half=CONFIG.ZONE_HALF_YAW_DEG*DEG;
+  const v=clamp(ZONE.v,-1,1),A=v<0?CONFIG.ZONE_DIST_FAR:CONFIG.ZONE_DIST_NEAR,M=CONFIG.ZONE_DIST_MID,t=Math.abs(v);
+  ZONE.dmin=lerp(M[0],A[0],t);ZONE.dmax=lerp(M[1],A[1],t);
+}
+function resetZone(){ZONE.yaw=G.camYaw;ZONE.vel=0;ZONE.v=G.v;updateZoneShape();}
+function updateZone(dt){
+  const gy=G.camYaw;
+  ZONE.vel+=(wrap(gy-ZONE.yaw)*CONFIG.ZONE_STIFFNESS-ZONE.vel*CONFIG.ZONE_DAMPING)*dt;
+  ZONE.yaw+=ZONE.vel*dt;
+  const lag=CONFIG.ZONE_MAX_LAG_DEG*DEG,dv=wrap(ZONE.yaw-gy);
+  if(Math.abs(dv)>lag){ZONE.yaw=gy+Math.sign(dv)*lag;ZONE.vel*=0.5;}
+  ZONE.v+=(G.v-ZONE.v)*Math.min(1,dt*CONFIG.ZONE_V_FOLLOW);
+  updateZoneShape();
+}
+function pathInZone(path,from){
+  let a=from;
+  for(const b of path){const n=Math.ceil(a.distanceTo(b)/0.5);for(let i=1;i<=n;i++){_v5.lerpVectors(a,b,i/n);if(!inZone(_v5,3,0.4))return false;}a=b;}
+  return true;
+}
+/* a destination inside the zone, reachable without leaving it */
+function zoneTarget(opts){
+  opts=opts||{};
+  let list=CANDS.filter(c=>inZone(c.p)&&(!opts.filter||opts.filter(c)));
+  if(!list.length&&opts.filter)return null;
+  if(opts.near){list.sort((a,b)=>a.dist-b.dist);list=list.slice(0,Math.max(3,Math.ceil(list.length*0.3)));}
+  for(let k=0;k<24&&list.length;k++){const c=pick(list);if(!opts.allowHere&&c.p.distanceTo(prof.pos)<0.6)continue;if(pathInZone(route(prof.pos,c.p),prof.pos))return c.p;}
+  return null;
+}
+function nearestInZone(){let best=null,bd=1e9;for(const c of CANDS){if(!inZone(c.p))continue;const d=c.p.distanceTo(prof.pos);if(d<bd){bd=d;best=c;}}return best;}
+/* keeps him inside: walks back if the zone slid away (never teleports), halts at the edge,
+   and adds sudden stops / head-snaps while he walks */
+function zoneGuard(dt){
+  if(prof.frozen)return;
+  const glanceP=CONFIG.GLANCE_CHANCE;
+  if(!inZone(prof.pos,4,0.6)){
+    if(!prof.returning||!prof.moving){const c=nearestInZone();if(c){prof.path=route(prof.pos,c.p);prof.bodyTarget=null;prof.returning=true;prof.pauseT=0;}}
+    return;
+  }
+  if(prof.returning&&inZone(prof.pos)){prof.returning=false;prof.path=[];prof.pauseT=rand(0.3,0.8);if(canTarget()&&Math.random()<glanceP)prof.glance(rand(0.5,1.0));}
+  if(!prof.returning&&prof.moving&&prof.pauseT<=0){
+    const tg=prof.path[0];const dx=tg.x-prof.pos.x,dz=tg.z-prof.pos.z,d=Math.hypot(dx,dz)||1;
+    _v5.set(prof.pos.x+dx/d*0.35,0,prof.pos.z+dz/d*0.35);
+    if(!inZone(_v5)){prof.path=[];prof.pauseT=rand(0.4,1.0);if(canTarget()&&Math.random()<glanceP)prof.glance(rand(0.5,1.0));return;}
+    if(Math.random()<CONFIG.PROF_STOP_RATE*dt){prof.pauseT=rand(0.5,1.3);if(canTarget()&&Math.random()<glanceP)prof.glance(rand(0.6,1.2));}
+  }
+}
+
+function* snapToPlayer(hold){
+  prof.turnBoost=CONFIG.SNAP_BOOST;prof.setLookPoint(PLAYER_HEAD);yield* wait(0.3);prof.turnBoost=1;yield* wait(hold);
+}
+function* walkTo(p,mul){if(!p)return;prof.goTo(p);prof.forceMul=mul||0;yield* waitMove(12);prof.forceMul=0;}
+function studentInView(){const l=students.filter(s=>Math.abs(wrap(yawFromPlayer(s.headPos)-ZONE.yaw))<ZONE.half*1.6);return l.length?pick(l):pick(students);}
+const ACTIONS={
+  present:function*(){      // explain the slide (if the screen is within the zone), then face the hall
+    const p=zoneTarget({filter:c=>c.p.z<=-6.9,allowHere:true});
+    if(p){prof.lookAhead();yield* walkTo(p);}
+    if(prof.pos.z<=-6.6){prof.faceBody(Math.PI*0.82*(prof.pos.x<0?-1:1));prof.setLookYaw(Math.PI,0.32);prof.pointing=true;}
+    else prof.setLookPoint(studentInView().headPos);
+    prof.talking=true;
+    const T=rand(1.8,3.2)*durMul();let t=0,snapped=false;
+    while(t<T){const dt=(yield)||0;t+=dt;
+      if(!snapped&&canTarget()&&Math.random()<dt*(0.2)){snapped=true;prof.pointing=false;yield* snapToPlayer(rand(0.5,1.1));if(prof.pos.z<=-6.6){prof.pointing=true;prof.setLookYaw(Math.PI,0.32);}}
+    }
+    prof.pointing=false;prof.faceBody(0);prof.setLookPoint(studentInView().headPos);Subs.say('lecture',0.5);
+    yield* wait(rand(0.9,1.8)*durMul());
+    if(canTarget()&&Math.random()<0.3)yield* snapToPlayer(rand(0.5,1.2));
+    prof.talking=false;prof.faceBody(null);
+  },
+  lectern:function*(){
+    const L0=new V3(-3.8,0,-7.2);
+    if(!inZone(L0,2,0.3)){yield* ACTIONS.pace();return;}
+    prof.lookAhead();yield* walkTo(L0);
+    prof.faceBody(0);prof.setLookYaw(0,-0.55);yield* wait(rand(0.8,1.5)*durMul());
+    prof.talking=true;
+    for(let i=0;i<2;i++){prof.setLookPoint(studentInView().headPos);yield* wait(rand(0.6,1.1)*durMul());}
+    if(canTarget()&&Math.random()<0.4)yield* snapToPlayer(rand(0.6,1.3));
+    Subs.say('lecture',0.3);prof.talking=false;prof.faceBody(null);
+  },
+  pace:function*(){         // slow walk inside the zone, glancing at students on the way
+    const p=zoneTarget();if(!p){yield* ACTIONS.scan();return;}
+    prof.goTo(p);prof.lookAhead();let nl=rand(0.5,1.1),tt=0;
+    while(prof.moving&&tt<14){const dt=(yield)||0;tt+=dt;nl-=dt;
+      if(nl<=0){nl=rand(0.7,1.4)*durMul();if(Math.random()<0.55){const s=studentInView();prof.setLookPoint(s.headPos);s.duckT=1.4;}else prof.lookAhead();}}
+    prof.setLookPoint(studentInView().headPos);yield* wait(rand(0.5,1.1)*durMul());Subs.say('scan',0.3);
+  },
+  lookStudent:function*(){  // stare at someone near you ... then suddenly at you
+    let s;
+    if(Math.random()<0.45){const near=students.slice().sort((a,b)=>a.headPos.distanceTo(PLAYER_HEAD)-b.headPos.distanceTo(PLAYER_HEAD)).slice(0,5);s=pick(near);}else s=studentInView();
+    prof.setLookPoint(s.headPos);yield* wait(0.3);s.duckT=2.5;Subs.say('ask',0.45);
+    yield* wait(rand(0.7,1.5)*durMul());
+    if(canTarget()&&Math.random()<0.35)yield* snapToPlayer(rand(0.6,1.3));
+  },
+  scan:function*(){
+    const base=yawTo(prof.pos,PLAYER_HEAD)+rand(-0.3,0.3);
+    const amp=rand(0.7,1.0),spd=(0.9)*rand(0.85,1.2),dir=Math.random()<0.5?1:-1;const T=Math.PI*2*rand(0.5,0.8)/spd;
+    Subs.say('scan',0.45);let t=0;
+    while(t<T){t+=(yield)||0;prof.setLookYaw(base+dir*amp*Math.sin(t*spd),-0.16+0.05*Math.sin(t*spd*0.5));}
+  },
+  lookPlayer:function*(){   // telegraph, snap, hold
+    if(Math.random()<0.5){Subs.say(Math.random()<0.5?'player':'scan',1);yield* wait(rand(0.3,0.7)*(1.1));}
+    yield* snapToPlayer(rand(0.9,1.8)*(0.85));
+    Subs.say('player',0.3);
+  },
+  approach:function*(){     // slowly closes in on you, staring
+    const p=zoneTarget({near:true});if(!p){yield* ACTIONS.lookPlayer();return;}
+    prof.turnBoost=1.4;prof.setLookPoint(PLAYER_HEAD);yield* walkTo(p,0.85);prof.turnBoost=1;
+    Subs.say('player',0.6);yield* wait(rand(0.8,1.5)*(0.8));
+    const near=students.slice().sort((a,b)=>a.headPos.distanceTo(prof.pos)-b.headPos.distanceTo(prof.pos)).slice(0,3);
+    const s=pick(near);prof.setLookPoint(s.headPos);s.duckT=2;yield* wait(rand(0.5,1.0));
+    if(Math.random()<0.45)yield* snapToPlayer(rand(0.4,0.9));
+  },
+  dart:function*(){         // sudden change of direction inside the zone
+    const p=zoneTarget();if(!p){yield* ACTIONS.scan();return;}
+    prof.lookAhead();yield* walkTo(p,1.35);
+    if(canTarget()&&Math.random()<0.55)yield* snapToPlayer(rand(0.4,1.0));else{prof.setLookPoint(studentInView().headPos);yield* wait(rand(0.4,0.9));}
+  }
+};
+const Director={gen:null,last:'',
+  reset(first){this.gen=first?ACTIONS[first]():null;this.last=first||'';},
+  pick(){
+    const w={present:2.0,lectern:0.5,pace:1.6,lookStudent:1.4,scan:1.1,dart:0.6,
+      lookPlayer:CONFIG.LOOK_FREQ,approach:CONFIG.APPROACH_FREQ};
+    if(!canTarget()){w.lookPlayer=0;w.approach=0;}
+    w[this.last]*=0.2;let sum=0;for(const k in w)sum+=w[k];let r=Math.random()*sum;let ch='pace';
+    for(const k in w){r-=w[k];if(r<=0){ch=k;break;}}
+    this.last=ch;this.gen=ACTIONS[ch]();
+  },
+  update(dt){if(!this.gen)this.pick();const r=this.gen.next(dt);if(r.done){this.gen=null;prof.turnBoost=1;prof.forceMul=0;prof.pointing=false;prof.talking=false;}}
+};
+
+/* =========================================================================
+   GAME STATE
+   ========================================================================= */
+const G={state:'intro',time:0,diff:0,k:1,u:0,v:-0.55,vu:0,vv:0,meter:0,warn:0,camYaw:0,camPitch:0,blink:0,blinkT:-1,nextBlink:3,maxTh:CONFIG.FISHEYE_MAX_DEG*DEG,focus:0,
+  caughtT:0,eyeGfx:0,shake:0,beatT:0,dangerLineAt:-99,nextIdle:7,rotRows:[1,0,0,0,1,0,0,0,1],introLook:new V3(0.2,2.3,-8.3),introLookT:new V3(0.2,2.3,-8.3),dbg:{}};
+const prof=new Prof();
+buildHall();buildStudents();
+let scriptGen=null;
+
+const Fade={v:1,from:1,to:1,t:0,dur:0,set(to,dur){this.from=this.v;this.to=to;this.t=0;this.dur=Math.max(0.001,dur);},
+  update(dt){if(this.dur>0){this.t+=dt;const k=clamp(this.t/this.dur,0,1);this.v=lerp(this.from,this.to,k);if(k>=1)this.dur=0;}dom.fade.style.opacity=this.v;}};
+
+function setMode(m){const v=m==='eyes'?'visible':'hidden';dom.bg.style.visibility=v;dom.fg.style.visibility=v;}
+
+function* introScript(){
+  Subs.clear();prof.reset();
+  prof.faceBody(Math.PI*0.82);prof.setLookYaw(Math.PI,0.32);prof.pointing=true;prof.talking=true;
+  G.introLookT.set(0.2,2.3,-8.3);G.introLook.copy(G.introLookT);
+  Fade.v=1;Fade.set(0,0.9);
+  yield* wait(2.0);
+  prof.pointing=false;prof.faceBody(0);prof.setLookPoint(new V3(-2.5,1.4,-0.5));G.introLookT.set(0.4,2.05,-7.6);
+  yield* wait(1.1);
+  const base=yawTo(prof.pos,CLASS_CENTER);
+  Subs.show('이 부분은 지난주에 얘기했던 건데',2.1);
+  let t=0;while(t<2.2){t+=(yield)||0;prof.setLookYaw(base-0.7+(t/2.2)*0.95,-0.15);}
+  prof.talking=false;
+  Subs.show('기억나는 사람 있나요?',2.0);
+  const toP=yawTo(prof.pos,PLAYER_HEAD);t=0;
+  while(t<2.0){t+=(yield)||0;const k=smooth(0,2.0,t);prof.setLookYaw(lerp(base+0.25,toP-0.1,k),lerp(-0.15,-0.08,k));G.introLookT.set(lerp(0.4,0.9,k),lerp(2.05,1.2,k*k),lerp(-7.6,-5.0,k));}
+  yield* wait(0.2);
+  yield* toGame();
+}
+function* toGame(){Fade.set(1,0.5);yield* wait(0.7);startGame(true);Fade.set(0,0.8);}
+function* skipScript(){Subs.clear();prof.pointing=false;prof.faceBody(0);prof.talking=false;yield* toGame();}
+
+function startIntro(){
+  // full reset of the previous run: timer, difficulty, eyes, professor, director, zone
+  dom.over.classList.remove('show');Subs.clear();resetPlayState();
+  Director.gen=null;Director.last='';prof.reset();prof.frozen=false;gazeFromUV();resetZone();
+  G.state='intro';setMode('class');dom.hud.style.opacity=0;dom.hint.classList.remove('on');
+  updateJoyVisibility();setBottomUI();scriptGen=introScript();dom.skip.classList.add('show');
+}
+function skipIntro(){if(G.state!=='intro')return;dom.skip.classList.remove('show');scriptGen=skipScript();}
+
+function resetPlayState(){
+  G.time=0;G.diff=0;G.k=1;G.fidget=0;G.u=0;G.v=-0.55;G.vu=G.vv=0;G.meter=0;G.warn=0;G.blink=0;G.blinkT=-1;G.nextBlink=rand(2,4);
+  G.maxTh=CONFIG.FISHEYE_MAX_DEG*DEG;G.focus=0;G.caughtT=0;G.eyeGfx=0;G.saidCaught=false;G.dangerLineAt=-99;G.nextIdle=rand(6,9);G.shake=0;
+  for(const s of students){s.duckT=0;}
+  Petrify.clear();
+}
+function startGame(fromIntro){
+  resetPlayState();
+  if(!fromIntro){prof.reset();prof.faceBody(0);prof.setLookPoint(CLASS_CENTER);}
+  prof.frozen=false;prof.brow=0;prof.turnBoost=1;prof.forceMul=0;prof.pointing=false;prof.talking=false;prof.returning=false;prof.pauseT=0;prof.glanceT=0;
+  G.state='play';gazeFromUV();resetZone();setMode('eyes');dom.skip.classList.remove('show');dom.hud.style.opacity=1;
+  dom.hint.classList.add('on');setTimeout(()=>{if(G.state==='play')dom.hint.style.opacity='0.55';},7000);dom.hint.style.opacity='';
+  Director.reset('scan');updateJoyVisibility();setBottomUI();
+  if(stoneDirty)setTimeout(()=>{if(stoneDirty){Petrify.stone=makeConcrete();stoneDirty=false;}},300);
+}
+/* 다시하기: everything is reset, then the intro (subtitles + fades) plays again before a fresh run */
+function retry(){SFX.init();Fade.v=1;startIntro();}
+document.getElementById('btnRetry').addEventListener('click',retry);
+dom.skip.addEventListener('click',skipIntro);
+
+/* ------------------------------ eye / gaze update ------------------------------ */
+function updateEyes(dt){
+  G.k=1;                                    // eye range never shrinks
+  const iv=inputVec();const sp=CONFIG.EYE_SPEED,ka=1-Math.exp(-CONFIG.EYE_ACCEL*dt);
+  G.vu+=(iv.x*sp-G.vu)*ka;G.vv+=(iv.y*sp-G.vv)*ka;
+  let nu=G.u+G.vu*dt,nv=G.v+G.vv*dt;
+  if(Math.abs(iv.x)+Math.abs(iv.y)<0.05){const dr=CONFIG.EYE_DRIFT*dt;nu+=(0-nu)*dr;nv+=(0.05-nv)*dr;}
+  const j=G.meter*0.5*dt;nu+=(Math.random()-0.5)*j;nv+=(Math.random()-0.5)*j;
+  moveUV(nu,nv);enforceRange();
+  // restless eye-rolling gets noticed: big sustained movement fills a 'fidget' meter
+  G.fidget=Math.max(0,G.fidget+(Math.abs(G.vu)>0.9?Math.abs(G.vu)*dt:-0.6*dt));
+  if(G.fidget>CONFIG.FIDGET_LIMIT&&canTarget()){G.fidget=0;prof.glance(rand(1.0,1.6));Subs.say('player',0.7);}
+  G.nextBlink-=dt;
+  if(G.blinkT<0&&G.nextBlink<=0){G.blinkT=0;G.nextBlink=rand(2.2,5.5)*(1-0.4*G.meter);}
+  if(G.blinkT>=0){G.blinkT+=dt;const t=G.blinkT;G.blink=t<0.07?t/0.07:Math.max(0,1-(t-0.07)/0.12);if(t>0.2){G.blinkT=-1;G.blink=0;}}
+}
+function gazeFromUV(){G.camYaw=G.u*CONFIG.GAZE_YAW_DEG*DEG;G.camPitch=(CONFIG.GAZE_PITCH_BASE_DEG+(G.v>=0?G.v*CONFIG.GAZE_UP_DEG:G.v*CONFIG.GAZE_DOWN_DEG))*DEG;}
+function updateEyeCam(){
+  const y=G.camYaw,p=G.camPitch;
+  eyeCam.position.set(PLAYER_HEAD.x+Math.sin(CLOCK*0.8)*0.008,PLAYER_HEAD.y+Math.sin(CLOCK*1.2)*0.006,PLAYER_HEAD.z);
+  _v1.set(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)).add(eyeCam.position);
+  eyeCam.lookAt(_v1);eyeCam.updateMatrixWorld();
+}
+/* gaze basis of the player (forward / right / up) */
+function gazeBasis(){
+  const y=G.camYaw,p=G.camPitch;
+  const f=_v4.set(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));
+  const r=new V3(Math.cos(y),0,Math.sin(y));const u=new V3().crossVectors(r,f);return{f:f.clone(),r,u};
+}
+function circleOverlap(d,r1,r2){
+  if(d>=r1+r2)return 0;if(d<=Math.abs(r1-r2))return Math.PI*Math.min(r1,r2)**2;
+  const a=r1*r1*Math.acos(clamp((d*d+r1*r1-r2*r2)/(2*d*r1),-1,1)),b=r2*r2*Math.acos(clamp((d*d+r2*r2-r1*r1)/(2*d*r2),-1,1));
+  return a+b-0.5*Math.sqrt(Math.max(0,(-d+r1+r2)*(d+r1-r2)*(d-r1+r2)*(d+r1+r2)));
+}
+/* eye contact — decided instantly, no hold time:
+   A (position) — a good part of his face lies inside the pupil's centre zone
+   B (gaze)     — his head points at you AND his face direction meets your line of sight
+   The very first frame in which A and B hold together is a catch. A face merely passing
+   through the centre while he looks elsewhere does not count. */
+function detect(dt){
+  const B=gazeBasis();const face=prof.headCenter(_v2);
+  const d=_v3.subVectors(face,PLAYER_HEAD);const dist=d.length();d.multiplyScalar(1/dist);
+  const cz=clamp(d.dot(B.f),-1,1),th=Math.acos(cz),mT=G.maxTh;
+  let rc=1,faceR=0,overlap=0;const zr=zoneR();
+  if(th<mT){rc=fishInv(th,mT);faceR=Math.atan(0.27/dist)/(mT*(FA+3*FB*rc*rc));overlap=circleOverlap(rc,faceR,zr)/(Math.PI*faceR*faceR);}
+  const condA=overlap>=CONFIG.FACE_OVERLAP_MIN;
+  const fa=CONFIG.FACING_ANGLE_DEG*DEG;
+  const facing=prof.facingDot(PLAYER_HEAD);
+  const hf=prof.headForward(new V3());const meet=-hf.dot(B.f);
+  const condB=facing>=Math.cos(fa)&&meet>=Math.cos(fa+CONFIG.GAZE_ALIGN_EXTRA_DEG*DEG);
+  // tension cue only (heartbeat / vignette / tremble) — it never delays the catch
+  G.warn=lerp(G.warn,(condA?0.5:(overlap>0?0.25:0))+(facing>=Math.cos(fa*1.6)?0.35:0),Math.min(1,dt*6));
+  G.meter=G.warn*0.7;
+  G.dbg={th:th/DEG,rc,faceR,overlap,dist,facing,meet,condA,condB};
+  if(condA&&condB&&G.blink<0.6)caught();
+}
+function playUpdate(dt){
+  G.time+=dt;
+  G.diff=0;                                  // difficulty stays the same for the whole run
+  prof.speed=CONFIG.PROF_SPEED;prof.turnSpeed=CONFIG.TURN_SPEED;
+  updateEyes(dt);gazeFromUV();updateZone(dt);
+  Director.update(dt);zoneGuard(dt);prof.update(dt);updateStudents(dt);
+  updateEyeCam();
+  detect(dt);
+  if(G.state!=='play')return;
+  const tension=G.meter;
+  if(tension>0.08){G.beatT-=dt;if(G.beatT<=0){G.beatT=0.95-0.5*tension;SFX.beat(0.1+0.4*tension);}}else G.beatT=0;
+  if(G.meter>0.5&&CLOCK-G.dangerLineAt>9){if(Subs.say('danger',1,true))G.dangerLineAt=CLOCK;}
+  if(!Subs.active&&CLOCK-Subs.lastAt>G.nextIdle){Subs.say('idle',1);G.nextIdle=rand(6,11);}
+  dom.time.textContent=fmtTime(G.time);
+}
+
+/* ------------------------------ eye contact! ------------------------------ */
+let focusLines=[];
+function caught(){
+  G.state='caught';G.caughtT=0;G.cu0=G.u;G.cv0=G.v;G.cYaw0=G.camYaw;G.cPitch0=G.camPitch;G.blink=0;G.blinkT=-1;G.saidCaught=false;
+  prof.frozen=true;prof.path=[];prof.setLookPoint(PLAYER_HEAD);prof.turnBoost=3;prof.pointing=false;prof.talking=false;prof.forceMul=0;
+  Subs.clear();SFX.sting();G.shake=0.25;dom.hint.classList.remove('on');
+  const diag=Math.hypot(L.W,L.H);focusLines=[];
+  for(let i=0;i<110;i++)focusLines.push({a:Math.random()*Math.PI*2,w:rand(0.004,0.016),r:diag*rand(0.33,0.48)});
+  if(stoneDirty||!Petrify.stone){Petrify.stone=makeConcrete();stoneDirty=false;}
+}
+function caughtUpdate(dt){
+  // the whole classroom is frozen: professor and students are no longer updated
+  G.caughtT+=dt;const t=G.caughtT;
+  const face=prof.headCenter(_v2);const dx=face.x-PLAYER_HEAD.x,dy=face.y-PLAYER_HEAD.y,dz=face.z-PLAYER_HEAD.z;
+  const yF=Math.atan2(dx,-dz),pF=Math.atan2(dy,Math.hypot(dx,dz));
+  const k=smooth(0.0,0.3,t);
+  G.camYaw=G.cYaw0+wrap(yF-G.cYaw0)*k;G.camPitch=lerp(G.cPitch0,pF,k);
+  G.u=lerp(G.cu0,0,k);G.v=lerp(G.cv0,0,k);
+  // zoom until his face fills the pupil (face edge at CATCH_FACE_FILL of the iris radius)
+  const angR=Math.atan(0.27/Math.hypot(dx,dy,dz));const f=CONFIG.CATCH_FACE_FILL;
+  const zoomTh=angR/(FA*f+FB*f*f*f);
+  G.maxTh=lerp(CONFIG.FISHEYE_MAX_DEG*DEG,zoomTh,easeOut(clamp(t/0.45,0,1)));
+  G.focus=smooth(0.1,0.5,t);
+  G.eyeGfx=t<0.5?0:easeOutBack(clamp((t-0.5)/0.25,0,1));
+  if(!G.saidCaught&&t>0.85){G.saidCaught=true;Subs.show('학생, 혹시 이 부분 설명해 볼 수 있나요?',2.6);}
+  updateEyeCam();
+  if(t>3.3){G.state='petrify';Petrify.start();SFX.rumble();}
+}
+function drawFocusLines(){
+  const c=ctxFx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,dom.fx.width,dom.fx.height);
+  const t=G.caughtT;const al=smooth(0.0,0.15,t)*(1-smooth(2.4,3.4,t));if(al<=0)return;
+  c.setTransform(L.dpr,0,0,L.dpr,0,0);const cx=L.W/2,cy=L.baseCy,diag=Math.hypot(L.W,L.H);
+  c.fillStyle=`rgba(0,0,0,${0.85*al})`;c.beginPath();
+  for(const f of focusLines){const r0=f.r+Math.sin(CLOCK*30+f.a*7)*diag*0.01;
+    c.moveTo(cx+Math.cos(f.a-f.w)*diag,cy+Math.sin(f.a-f.w)*diag);c.lineTo(cx+Math.cos(f.a)*r0,cy+Math.sin(f.a)*r0);c.lineTo(cx+Math.cos(f.a+f.w)*diag,cy+Math.sin(f.a+f.w)*diag);}
+  c.fill();
+}
+
+/* ------------------------------ concrete petrification ------------------------------ */
+function makeConcrete(){
+  const sc=Math.min(1,1280/Math.max(L.W,L.H));const w=Math.max(64,Math.ceil(L.W*sc)),h=Math.max(64,Math.ceil(L.H*sc));
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');const img=x.createImageData(w,h);const d=img.data;
+  const GS=256,grid=new Float32Array(GS*GS);for(let i=0;i<grid.length;i++)grid[i]=Math.random();
+  const vn=(px,py)=>{const xi=Math.floor(px),yi=Math.floor(py),xf=px-xi,yf=py-yi;const a=grid[(xi&255)+(yi&255)*GS],b=grid[((xi+1)&255)+(yi&255)*GS],c=grid[(xi&255)+((yi+1)&255)*GS],e=grid[((xi+1)&255)+((yi+1)&255)*GS];
+    const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return a+(b-a)*u+(c-a)*v+(a-b-c+e)*u*v;};
+  const k=1/sc;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const X=i*k,Y=j*k;
+    const stain=vn(X/90,Y/90),mid=vn(X/22+5,Y/22+9),fine=vn(X/5+3,Y/5+1);
+    let v=218+(stain-0.5)*30+(mid-0.5)*16+(fine-0.5)*12+(Math.random()-0.5)*26;
+    const r=Math.random();if(r<0.006)v-=rand(35,80);else if(r>0.995)v+=18;
+    v=clamp(v,90,250);const q=(j*w+i)*4;d[q]=d[q+1]=d[q+2]=v;d[q+3]=255;
+  }
+  x.putImageData(img,0,0);
+  // pits and air holes
+  for(let i=0;i<w*h/900;i++){const px=Math.random()*w,py=Math.random()*h,rr=rand(0.5,2.2);x.fillStyle=`rgba(0,0,0,${rand(0.15,0.45)})`;x.beginPath();x.ellipse(px,py,rr,rr*rand(0.6,1),rand(0,3),0,7);x.fill();
+    x.fillStyle='rgba(255,255,255,0.35)';x.beginPath();x.arc(px+rr*0.4,py+rr*0.5,rr*0.5,0,7);x.fill();}
+  // faint water stains
+  for(let i=0;i<7;i++){const px=Math.random()*w,py=Math.random()*h,rr=rand(0.08,0.22)*Math.max(w,h);const g=x.createRadialGradient(px,py,0,px,py,rr);g.addColorStop(0,'rgba(0,0,0,0.07)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}
+  return cv;
+}
+function genCracks(){
+  const segs=[];const W=L.W,H=L.H,diag=Math.hypot(W,H);const step=diag*0.0085;
+  function grow(x,y,ang,len,width,d0,depth){
+    let d=d0,tr=0,wide=0,heading=ang;
+    while(tr<len){
+      if(Math.random()<0.08)heading+=rand(-0.7,0.7);         // kink
+      ang=heading+rand(-0.35,0.35);
+      const s=step*rand(0.6,1.4);const nx=x+Math.cos(ang)*s,ny=y+Math.sin(ang)*s;
+      if(wide<=0&&Math.random()<0.035)wide=Math.floor(rand(2,6));   // gaping section
+      const wv=width*(1-tr/len*0.6)*(wide>0?rand(1.8,2.8):rand(0.7,1.2));wide--;
+      segs.push({x1:x,y1:y,x2:nx,y2:ny,d,w:Math.max(0.6,wv)});x=nx;y=ny;d+=s;tr+=s;
+      if(x<-30||y<-30||x>W+30||y>H+30)break;
+      if(depth<3&&Math.random()<0.06)grow(x,y,heading+rand(0.6,1.3)*(Math.random()<0.5?-1:1),len*rand(0.25,0.55),width*0.55,d,depth+1);
+    }
+  }
+  for(const e of L.eyes){const p=irisScreen(e);const n=6;for(let i=0;i<n;i++)grow(p[0],p[1],i/n*Math.PI*2+rand(-0.4,0.4),diag*rand(0.3,0.6),3.2,0,0);}
+  for(let i=0;i<8;i++){const side=i%4;let x,y,a;
+    if(side===0){x=rand(0,W);y=-5;a=Math.PI/2;}else if(side===1){x=W+5;y=rand(0,H);a=Math.PI;}else if(side===2){x=rand(0,W);y=H+5;a=-Math.PI/2;}else{x=-5;y=rand(0,H);a=0;}
+    grow(x,y,a+rand(-0.5,0.5),diag*rand(0.25,0.5),2.6,diag*rand(0.06,0.22),1);}
+  let mx=0;for(const s of segs)mx=Math.max(mx,s.d);for(const s of segs)s.d/=mx;return segs;
+}
+const Petrify={t:0,segs:[],bursts:[],fired:0,total:3,stone:null,active:false,
+  start(){
+    this.t=0;this.active=true;this.fired=0;if(!this.stone||stoneDirty){this.stone=makeConcrete();stoneDirty=false;}
+    this.segs=genCracks();this.bursts=[];let tb=0.05;for(let i=0;i<10;i++){this.bursts.push(tb);tb+=rand(0.2,0.34);}this.total=tb;
+  },
+  prog(){let p=0;const inc=1/this.bursts.length;for(const b of this.bursts)p+=inc*easeOut(clamp((this.t-b)/0.13,0,1));return p;},
+  update(dt){this.t+=dt;while(this.fired<this.bursts.length&&this.t>=this.bursts[this.fired]){this.fired++;SFX.crack();G.shake=Math.max(G.shake,0.16);}
+    const g=smooth(0,2.4,this.t);dom.scene.style.filter=`grayscale(1) contrast(${1+0.1*g})`;},
+  draw(){
+    const p=this.prog(),diag=Math.hypot(L.W,L.H),grow=diag*0.45,rmax=diag*0.1;
+    const c=ctxFxm;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,dom.fxm.width,dom.fxm.height);c.setTransform(L.dpr,0,0,L.dpr,0,0);
+    // concrete spreads outward from the cracks (soft-edged mask), then the texture fills it
+    c.filter='blur(10px)';c.fillStyle='#000';c.beginPath();
+    for(let i=0;i<this.segs.length;i+=3){const s=this.segs[i];if(s.d>p)continue;const r=Math.min(rmax,(p-s.d)*grow);if(r<1)continue;c.moveTo(s.x2+r,s.y2);c.arc(s.x2,s.y2,r,0,Math.PI*2);}
+    c.fill();c.filter='none';
+    const full=smooth(this.total-0.25,this.total+0.45,this.t);if(full>0){c.globalAlpha=full;c.fillRect(0,0,L.W,L.H);c.globalAlpha=1;}
+    if(this.stone){c.globalCompositeOperation='source-in';c.drawImage(this.stone,0,0,L.W,L.H);c.globalCompositeOperation='source-over';}
+    // cracks: soft shadow, chipped light edge, deep black core
+    const x=ctxFx;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,dom.fx.width,dom.fx.height);x.setTransform(L.dpr,0,0,L.dpr,0,0);x.lineCap='round';x.lineJoin='round';
+    x.strokeStyle='rgba(0,0,0,0.16)';
+    for(const s of this.segs){if(s.d>p)continue;x.lineWidth=s.w+3.5;x.beginPath();x.moveTo(s.x1,s.y1);x.lineTo(s.x2,s.y2);x.stroke();}
+    x.strokeStyle='rgba(255,255,255,0.55)';
+    for(const s of this.segs){if(s.d>p)continue;x.lineWidth=Math.max(0.6,s.w*0.45);x.beginPath();x.moveTo(s.x1+0.9,s.y1+1.2);x.lineTo(s.x2+0.9,s.y2+1.2);x.stroke();}
+    x.strokeStyle='#0a0a0a';
+    for(const s of this.segs){if(s.d>p)continue;x.lineWidth=s.w;x.beginPath();x.moveTo(s.x1,s.y1);x.lineTo(s.x2,s.y2);x.stroke();}
+  },
+  clear(){this.active=false;ctxFxm.setTransform(1,0,0,1,0,0);ctxFxm.clearRect(0,0,dom.fxm.width,dom.fxm.height);ctxFx.setTransform(1,0,0,1,0,0);ctxFx.clearRect(0,0,dom.fx.width,dom.fx.height);dom.scene.style.filter='';}
+};
+function petrifyUpdate(dt){Petrify.update(dt);if(G.state==='petrify'&&Petrify.t>Petrify.total+0.9){G.state='over';showOver();}}
+function showOver(){
+  dom.finalTime.textContent=fmtTime(G.time);
+  const t=G.time;dom.rank.textContent=t<10?'첫 질문의 희생양':t<25?'앞자리의 숙명':t<45?'눈치 좀 보는 학생':t<75?'시선 회피의 달인':t<120?'눈치 9단':'투명인간 학번';
+  dom.over.classList.add('show');dom.hud.style.opacity=0;updateJoyVisibility();
+}
+
+/* ------------------------------ render ------------------------------ */
+function updateEyeLayout(){
+  const j=(G.state==='play'?G.meter*0.014:0)*L.U;const br=Math.sin(CLOCK*1.3)*L.U*0.004;
+  const jx=(Math.random()-0.5)*j,jy=(Math.random()-0.5)*j;
+  L.eyes[0].cx=L.W/2-L.D+jx;L.eyes[0].cy=L.baseCy+jy+br;L.eyes[1].cx=L.W/2+L.D+jx;L.eyes[1].cy=L.baseCy+jy+br;
+}
+function updateEyeUniforms(){
+  const e=uvToEye(G.u,G.v);const R=rotRows(e[0],e[1]);G.rotRows=R;
+  const aa=1.3/(L.U*L.dpr);
+  const fov=Math.min(CONFIG.RT_FOV,2*G.maxTh/DEG+8);
+  if(Math.abs(eyeCam.fov-fov)>0.01){eyeCam.fov=fov;eyeCam.updateProjectionMatrix();}
+  const tanHalf=Math.tan(fov*DEG/2);
+  eyeMeshes.forEach((m,i)=>{
+    const ey=L.eyes[i],u=m.material.uniforms;
+    m.position.set(ey.cx,L.H-ey.cy,0);m.scale.set(2.3*L.U,1.6*L.U,1);
+    u.uCenter.value.set(ey.cx,L.H-ey.cy);u.uUnit.value=L.U;
+    u.uRot.value.set(R[0],R[1],R[2],R[3],R[4],R[5],R[6],R[7],R[8]);
+    u.uRotInv.value.set(R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]);
+    u.uBlink.value=G.blink;u.uMaxTh.value=G.maxTh;u.uFocus.value=G.focus;u.uPupil.value=0.3+0.08*G.meter;
+    u.uAA.value=aa;u.uTanHalf.value=tanHalf;u.uAAc.value=EYE.sinA*aa/EYE.Re*1.5;
+  });
+}
+function updateIntroCam(dt){
+  G.introLook.lerp(G.introLookT,1-Math.exp(-3*dt));
+  introCam.position.set(PLAYER_HEAD.x+Math.sin(CLOCK*0.7)*0.012,PLAYER_HEAD.y+Math.sin(CLOCK*1.1)*0.01,PLAYER_HEAD.z);
+  introCam.lookAt(G.introLook);
+}
+function render(){
+  if(G.state==='intro'){renderer.setRenderTarget(null);renderer.setClearColor(0x000000,1);renderer.render(classScene,introCam);return;}
+  updateEyeLayout();
+  renderer.setRenderTarget(rt);renderer.render(classScene,eyeCam);renderer.setRenderTarget(null);
+  updateEyeUniforms();renderer.setClearColor(0x000000,0);renderer.render(eyeScene,orthoCam);
+  drawFG();
+  if(G.state==='caught')drawFocusLines();
+  if(Petrify.active)Petrify.draw();
+}
+
+/* ------------------------------ main loop ------------------------------ */
+function update(dt){
+  CLOCK+=dt;Fade.update(dt);
+  if(G.state==='intro'){if(scriptGen)scriptGen.next(dt);prof.update(dt);updateStudents(dt);updateIntroCam(dt);}
+  else if(G.state==='play')playUpdate(dt);
+  else if(G.state==='caught')caughtUpdate(dt);
+  else if(G.state==='petrify'||G.state==='over')petrifyUpdate(dt);
+  Subs.update(dt);
+  const vig=G.state==='play'?Math.max(G.meter,G.warn*0.3)*(0.75+0.25*Math.sin(CLOCK*(6+8*G.meter))):(G.state==='caught'?0.9:0);
+  dom.vignette.style.opacity=vig;
+  G.shake=Math.max(0,G.shake-dt);
+  if(G.shake>0){const a=G.shake*40;dom.stage.style.transform=`translate(${(Math.random()-0.5)*a}px,${(Math.random()-0.5)*a}px)`;}else dom.stage.style.transform='';
+  if(DEBUG){const d=G.dbg;dom.debug.textContent=`state ${G.state}  t ${G.time.toFixed(1)}  (fixed difficulty)\nA overlap ${(d.overlap||0).toFixed(2)} (>= ${CONFIG.FACE_OVERLAP_MIN})  rc ${(d.rc||0).toFixed(2)}  zoneR ${zoneR().toFixed(2)}  -> ${!!d.condA}\nB facing ${(d.facing||0).toFixed(2)}  meet ${(d.meet||0).toFixed(2)}  -> ${!!d.condB}  dist ${(d.dist||0).toFixed(1)}m\nzone yaw ${(ZONE.yaw/DEG).toFixed(0)}° ±${(ZONE.half/DEG).toFixed(0)}°  dist ${ZONE.dmin.toFixed(1)}–${ZONE.dmax.toFixed(1)}m  returning ${prof.returning}\nu ${G.u.toFixed(2)} v ${G.v.toFixed(2)}`;}
+}
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;
+  update(dt);render();
+}
+window.addEventListener('resize',()=>{layout();});
+document.addEventListener('visibilitychange',()=>{last=performance.now();});
+layout();
+startIntro();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
