@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -213,7 +213,9 @@ const CONFIG = {
   JUMP_V: 820, GRAVITY: 2600, FAST_FALL: 2.6,
   // 랭킹
   // 메인 사이트 · 비활성 자동 이동
-  HOME_URL: 'https://nowednes.github.io/fearplay/',
+  HOME_URL: 'https://nowednes.github.io/fearplay/',          // 메뉴 '처음 화면으로 돌아가기' → 게임 선택 화면
+  HOME_INTRO_URL: 'https://nowednes.github.io/fearplay/#intro', // 1분 무조작 자동 이동 → 맨 처음 시작 화면
+  HOME_STORAGE_KEY: 'fearplay-reached-quest',                  // 메인 사이트가 '선택 화면까지 봤음'을 기억하는 키
   IDLE_LIMIT: 60,           // 마지막 조작 후 이 시간(초)이 지나면 메인 사이트로 이동
   IDLE_WARN: 50,            // 이 시간(초)부터 화면에 카운트다운 표시
   NAME_MAX: 12,
@@ -1121,22 +1123,25 @@ function closeMenu() {
 }
 let leaving = false;
 // 메인 사이트로 이동: 현재 탭에서 이동 (새 탭/새 창 없음)
-function goHome() {
+function goHome(toIntro) {
   if (leaving) return; leaving = true;
+  const url = toIntro ? C.HOME_INTRO_URL : C.HOME_URL;
+  // 맨 처음 화면으로 갈 때는 메인 사이트의 '선택 화면 기억'도 지움 (#intro 와 함께 이중으로 보장)
+  if (toIntro) { try { sessionStorage.removeItem(C.HOME_STORAGE_KEY); } catch (_) {} }
   stopIdleWatch(); Snd.silence();
   if (Backend.isArtifact()) { // Claude 미리보기 링크 안에서는 페이지 이동이 막혀 있어 링크로 대신 엶
-    const a = document.createElement('a'); a.href = C.HOME_URL; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => { leaving = false; markActive(); startIdleWatch(); }, 1500);
     return;
   }
-  window.location.href = C.HOME_URL;
+  window.location.href = url;
 }
 $('backBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('backBtn').addEventListener('click', e => { e.stopPropagation(); openMenu(); });
 $('menu').addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === $('menu')) closeMenu(); });
 $('mClose').addEventListener('click', closeMenu);
 $('mRestart').addEventListener('click', () => { closeMenu(); goMain(); });
-$('mHome').addEventListener('click', goHome);
+$('mHome').addEventListener('click', () => goHome(false));
 
 /* ---------------- 1분 무조작 시 메인 사이트로 자동 이동 ---------------- */
 // 타이머는 하나만 존재: 마지막 입력 시각을 기록하고, 하나의 interval이 경과 시간을 확인
@@ -1148,7 +1153,7 @@ function markActive() {
 function idleCheck() {
   if (leaving) return;
   const el = (performance.now() - lastInput) / 1000;
-  if (el >= C.IDLE_LIMIT) { goHome(); return; }
+  if (el >= C.IDLE_LIMIT) { goHome(true); return; }
   if (el >= C.IDLE_WARN) {
     const n = Math.max(1, Math.ceil(C.IDLE_LIMIT - el));
     if (!idleShown) { idleShown = true; $('idle').classList.add('show'); }
